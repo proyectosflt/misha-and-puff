@@ -305,9 +305,36 @@ class ProductTemplate(models.Model):
             record.show_talla = self.env['product.talla'].search_count([('familia_ids', 'in', familia_id)], limit=1) > 0
             record.show_otros = self.env['product.otros'].search_count([('familia_ids', 'in', familia_id)], limit=1) > 0
 
+    @api.model
+    def default_get(self, fields_list):
+        """La mayoría de productos son hilos: por defecto en kg y con inventario rastreado."""
+        defaults = super().default_get(fields_list)
+        if defaults.get('type', 'consu') != 'consu':
+            return defaults
+        kg = self.env.ref('uom.product_uom_kgm', raise_if_not_found=False)
+        context = self.env.context
+        if kg:
+            if 'uom_id' in fields_list and 'default_uom_id' not in context:
+                defaults['uom_id'] = kg.id
+            if 'uom_po_id' in fields_list and 'default_uom_po_id' not in context:
+                defaults['uom_po_id'] = kg.id
+            # Misma regla que create y el onchange: un producto en kg pesa 1 kg
+            if 'weight' in fields_list and 'default_weight' not in context and not defaults.get('weight'):
+                defaults['weight'] = 1.0
+        if 'is_storable' in fields_list and 'default_is_storable' not in context:
+            defaults['is_storable'] = True
+        return defaults
+
     @api.model_create_multi
     def create(self, vals_list):
+        unit = self.env.ref('uom.product_uom_unit', raise_if_not_found=False)
         for vals in vals_list:
+            # Servicios y combos creados por código no deben heredar kg ni el rastreo de inventario
+            if vals.get('type', 'consu') != 'consu':
+                vals.setdefault('is_storable', False)
+                if unit and 'uom_id' not in vals:
+                    vals['uom_id'] = unit.id
+                    vals.setdefault('uom_po_id', unit.id)
             if 'uom_id' in vals:
                 uom = self.env['uom.uom'].browse(vals['uom_id'])
                 if uom.name == 'kg' and vals.get('weight', 0) == 0:

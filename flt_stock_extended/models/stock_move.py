@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 from odoo import models, fields, api
+from odoo.tools import float_compare, float_is_zero
 
 class StockMove(models.Model):
     _inherit = 'stock.move'
@@ -23,7 +24,7 @@ class StockMove(models.Model):
 
     paquetes = fields.Integer(string="Paquetes", compute="_compute_detailed_metrics", store=True)
     conos = fields.Integer(string="Conos", compute="_compute_detailed_metrics", store=True)
-    cantidad_bruto = fields.Float(string="Cantidad bruto", compute="_compute_detailed_metrics", store=True)
+    cantidad_bruto = fields.Float(string="Kg bruto", compute="_compute_detailed_metrics", store=True)
     
     tolerancia_compra = fields.Float(related='purchase_line_id.tolerancia', string="Tolerancia", digits='Stock Weight', default=0.0)
     tolerancia_venta = fields.Float(related='sale_line_id.tolerancia', string="Tolerancia", digits='Stock Weight', default=0.0)
@@ -68,6 +69,29 @@ class StockMove(models.Model):
             move.paquetes = len(move.move_line_ids)
             move.conos = sum(move.move_line_ids.mapped('cantidad_conos'))
             move.cantidad_bruto = sum(move.move_line_ids.mapped('peso_bruto'))
+
+    def _tolerancia_venta_aplica(self):
+        """Misma regla que la validación del despacho: los pedidos anteriores a la
+        fecha de inicio de la tolerancia no tienen límite de exceso."""
+        self.ensure_one()
+        tolerancia_date = self.product_id.product_tmpl_id.fecha_minima_tolerancia_venta
+        sale_date = fields.Date.to_date(self.sale_line_id.order_id.date_order)
+        return not (tolerancia_date and sale_date and sale_date < tolerancia_date)
+
+    def _get_estado_tolerancia_venta(self, cantidad):
+        """Estado de una cantidad a despachar frente a la demanda y la tolerancia de venta."""
+        self.ensure_one()
+        rounding = self.product_uom.rounding or 0.001
+        diferencia = cantidad - self.product_uom_qty
+        if float_compare(diferencia, 0.0, precision_rounding=rounding) < 0:
+            return 'falta'
+        if float_is_zero(diferencia, precision_rounding=rounding):
+            return 'exacto'
+        if not self._tolerancia_venta_aplica():
+            return 'sin_limite'
+        if float_compare(diferencia, self.tolerancia_venta or 0.0, precision_rounding=rounding) <= 0:
+            return 'dentro'
+        return 'excede'
 
     def action_open_package_selection(self):
         """Abre la selección masiva de paquetes del despacho."""

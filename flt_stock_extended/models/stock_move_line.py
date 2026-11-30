@@ -253,6 +253,7 @@ class StockMoveLine(models.Model):
             ctx.update({
                 'quant_cantidad_conos': ml.cantidad_conos or 0,
                 'quant_tara_cono': ml.tara_cono or 0.0,
+                'quant_peso_bruto': ml.peso_bruto or 0.0,
                 'move_line_location_id': ml.location_id.id,
                 'move_line_location_dest_id': ml.location_dest_id.id,
                 'move_line_package_id': ml.package_id.id if ml.package_id else False,

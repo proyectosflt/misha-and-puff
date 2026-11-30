@@ -430,6 +430,176 @@
             </form>
         </field>
     </record>
+    <!-- Vistas de búsqueda: permiten buscar por todas las columnas visibles -->
+    <record id="view_product_rubro_search" model="ir.ui.view">
+        <field name="name">product.rubro.search</field>
+        <field name="model">product.rubro</field>
+        <field name="arch" type="xml">
+            <search>
+                <!-- Búsqueda por defecto en todas las columnas visibles -->
+                <field name="name" string="Todo" filter_domain="['|', '|', ('name', 'ilike', self), ('codigo', 'ilike', self), ('familia_ids', 'ilike', self)]"/>
+                <field name="codigo"/>
+                <field name="familia_ids"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_product_familia_search" model="ir.ui.view">
+        <field name="name">product.familia.search</field>
+        <field name="model">product.familia</field>
+        <field name="arch" type="xml">
+            <search>
+                <!-- Búsqueda por defecto en todas las columnas visibles -->
+                <field name="name" string="Todo" filter_domain="['|', ('name', 'ilike', self), ('codigo', 'ilike', self)]"/>
+                <field name="codigo"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_product_type_search" model="ir.ui.view">
+        <field name="name">product.type.search</field>
+        <field name="model">product.type</field>
+        <field name="arch" type="xml">
+            <search>
+                <!-- Búsqueda por defecto en todas las columnas visibles -->
+                <field name="name" string="Todo" filter_domain="['|', '|', ('name', 'ilike', self), ('codigo', 'ilike', self), ('familia_ids', 'ilike', self)]"/>
+                <field name="codigo"/>
+                <field name="familia_ids"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_product_model_search" model="ir.ui.view">
+        <field name="name">product.model.search</field>
+        <field name="model">product.model</field>
+        <field name="arch" type="xml">
+            <search>
+                <!-- Búsqueda por defecto en todas las columnas visibles -->
+                <field name="name" string="Todo" filter_domain="['|', '|', ('name', 'ilike', self), ('codigo', 'ilike', self), ('familia_ids', 'ilike', self)]"/>
+                <field name="codigo"/>
+                <field name="familia_ids"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_product_color_search" model="ir.ui.view">
+        <field name="name">product.color.search</field>
+        <field name="model">product.color</field>
+        <field name="arch" type="xml">
+            <search>
+                <!-- Búsqueda por defecto en todas las columnas visibles -->
+                <field name="name" string="Todo" filter_domain="['|', '|', '|', ('name', 'ilike', self), ('codigo', 'ilike', self), ('color_family_id', 'ilike', self), ('familia_ids', 'ilike', self)]"/>
+                <field name="codigo"/>
+                <field name="color_family_id"/>
+                <field name="familia_ids"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_product_medida_search" model="ir.ui.view">
+        <field name="name">product.medida.search</field>
+        <field name="model">product.medida</field>
+        <field name="arch" type="xml">
+            <search>
+                <!-- Búsqueda por defecto en todas las columnas visibles -->
+                <field name="name" string="Todo" filter_domain="['|', '|', ('name', 'ilike', self), ('codigo', 'ilike', self), ('familia_ids', 'ilike', self)]"/>
+                <field name="codigo"/>
+                <field name="familia_ids"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_product_tenido_search" model="ir.ui.view">
+        <field name="name">product.tenido.search</field>
+        <field name="model">product.tenido</field>
+        <field name="arch" type="xml">
+            <search>
+                <!-- Búsqueda por defecto en todas las columnas visibles -->
+                <field name="name" string="Todo" filter_domain="['|', '|', ('name', 'ilike', self), ('codigo', 'ilike', self), ('familia_ids', 'ilike', self)]"/>
+                <field name="codigo"/>
+                <field name="familia_ids"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_product_texto_search" model="ir.ui.view">
+        <field name="name">product.texto.search</field>
+        <field name="model">product.texto</field>
+        <field name="arch" type="xml">
+            <search>
+                <!-- Búsqueda por defecto en todas las columnas visibles -->
+                <field name="name" string="Todo" filter_domain="['|', '|', ('name', 'ilike', self), ('codigo', 'ilike', self), ('familia_ids', 'ilike', self)]"/>
+                <field name="codigo"/>
+                <field name="familia_ids"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_product_material_search" model="ir.ui.view">
+        <field name="name">product.material.search</field>
+        <field name="model">product.material</field>
+        <field name="arch" type="xml">
+            <search>
+                <!-- Búsqueda por defecto en todas las columnas visibles -->
+                <field name="name" string="Todo" filter_domain="['|', '|', ('name', 'ilike', self), ('codigo', 'ilike', self), ('familia_ids', 'ilike', self)]"/>
+                <field name="codigo"/>
+                <field name="familia_ids"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_product_detalle_search" model="ir.ui.view">
+        <field name="name">product.detalle.search</field>
+        <field name="model">product.detalle</field>
+        <field name="arch" type="xml">
+            <search>
+                <!-- Búsqueda por defecto en todas las columnas visibles -->
+                <field name="name" string="Todo" filter_domain="['|', '|', ('name', 'ilike', self), ('codigo', 'ilike', self), ('familia_ids', 'ilike', self)]"/>
+                <field name="codigo"/>
+                <field name="familia_ids"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_product_titulo_search" model="ir.ui.view">
+        <field name="name">product.title.search</field>
+        <field name="model">product.title</field>
+        <field name="arch" type="xml">
+            <search>
+                <!-- Búsqueda por defecto en todas las columnas visibles -->
+                <field name="name" string="Todo" filter_domain="['|', '|', ('name', 'ilike', self), ('codigo', 'ilike', self), ('familia_ids', 'ilike', self)]"/>
+                <field name="codigo"/>
+                <field name="familia_ids"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_product_talla_search" model="ir.ui.view">
+        <field name="name">product.talla.search</field>
+        <field name="model">product.talla</field>
+        <field name="arch" type="xml">
+            <search>
+                <!-- Búsqueda por defecto en todas las columnas visibles -->
+                <field name="name" string="Todo" filter_domain="['|', '|', ('name', 'ilike', self), ('codigo', 'ilike', self), ('familia_ids', 'ilike', self)]"/>
+                <field name="codigo"/>
+                <field name="familia_ids"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_product_otros_search" model="ir.ui.view">
+        <field name="name">product.otros.search</field>
+        <field name="model">product.otros</field>
+        <field name="arch" type="xml">
+            <search>
+                <!-- Búsqueda por defecto en todas las columnas visibles -->
+                <field name="name" string="Todo" filter_domain="['|', '|', ('name', 'ilike', self), ('codigo', 'ilike', self), ('familia_ids', 'ilike', self)]"/>
+                <field name="codigo"/>
+                <field name="familia_ids"/>
+            </search>
+        </field>
+    </record>
+
     <!-- ======================================================== -->
     <!-- 2. ACTIONS DEFINITIONS                                   -->
     <!-- ======================================================== -->
@@ -437,6 +607,7 @@
         <field name="name">Rubros</field>
         <field name="res_model">product.rubro</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_product_rubro_search"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Create your first Rubro!</p>
         </field>
@@ -446,72 +617,84 @@
         <field name="name">Familias</field>
         <field name="res_model">product.familia</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_product_familia_search"/>
     </record>
 
     <record id="action_product_type" model="ir.actions.act_window">
         <field name="name">Tipos</field>
         <field name="res_model">product.type</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_product_type_search"/>
     </record>
 
     <record id="action_product_model" model="ir.actions.act_window">
         <field name="name">Modelos</field>
         <field name="res_model">product.model</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_product_model_search"/>
     </record>
 
     <record id="action_product_color" model="ir.actions.act_window">
         <field name="name">Colores</field>
         <field name="res_model">product.color</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_product_color_search"/>
     </record>
 
     <record id="action_product_medida" model="ir.actions.act_window">
         <field name="name">Medidas</field>
         <field name="res_model">product.medida</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_product_medida_search"/>
     </record>
 
     <record id="action_product_tenido" model="ir.actions.act_window">
         <field name="name">Teñidos</field>
         <field name="res_model">product.tenido</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_product_tenido_search"/>
     </record>
 
     <record id="action_product_texto" model="ir.actions.act_window">
         <field name="name">Textos</field>
         <field name="res_model">product.texto</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_product_texto_search"/>
     </record>
 
     <record id="action_product_material" model="ir.actions.act_window">
         <field name="name">Materiales</field>
         <field name="res_model">product.material</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_product_material_search"/>
     </record>
 
     <record id="action_product_detalle" model="ir.actions.act_window">
         <field name="name">Detalles</field>
         <field name="res_model">product.detalle</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_product_detalle_search"/>
     </record>
 
     <record id="action_product_titulo" model="ir.actions.act_window">
         <field name="name">Títulos</field>
         <field name="res_model">product.title</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_product_titulo_search"/>
     </record>
 
     <record id="action_product_talla" model="ir.actions.act_window">
         <field name="name">Tallas</field>
         <field name="res_model">product.talla</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_product_talla_search"/>
     </record>
 
     <record id="action_product_otros" model="ir.actions.act_window">
         <field name="name">Otros Atributos</field>
         <field name="res_model">product.otros</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_product_otros_search"/>
     </record>
 
     <!-- ======================================================== -->

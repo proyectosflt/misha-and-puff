@@ -3,6 +3,15 @@ from odoo import models, fields, api
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
 
+# Estados de la cantidad a despachar frente a la demanda y la tolerancia de venta
+ESTADOS_TOLERANCIA = [
+    ('falta', "Falta completar la demanda"),
+    ('exacto', "Cubre exactamente la demanda"),
+    ('dentro', "Excede, pero está dentro de la tolerancia"),
+    ('excede', "Excede la tolerancia"),
+    ('sin_limite', "Excede la demanda (pedido sin límite de tolerancia)"),
+]
+
 
 class StockPackageDispatchWizard(models.TransientModel):
     _name = 'stock.package.dispatch.wizard'
@@ -29,11 +38,16 @@ class StockPackageDispatchWizard(models.TransientModel):
     breakdown_count = fields.Integer(compute='_compute_totals', string="Paquetes a desglosar")
     breakdown_base_qty = fields.Float(compute='_compute_totals', string="Neto sin paquetes a desglosar", digits='Stock Weight')
     breakdown_target_qty = fields.Float(compute='_compute_totals', string="Falta cubrir con el desglose", digits='Stock Weight')
+    # Tolerancia de venta: misma regla que se aplica al validar el despacho
+    tolerancia_qty = fields.Float(related='move_id.tolerancia_venta', string="Tolerancia")
+    max_tolerancia_qty = fields.Float(compute='_compute_totals', string="Máximo con tolerancia", digits='Stock Weight')
+    estado_tolerancia = fields.Selection(ESTADOS_TOLERANCIA, compute='_compute_totals', string="Estado")
 
     @api.depends('line_ids.selected', 'line_ids.to_breakdown', 'line_ids.peso_neto',
-                 'line_ids.peso_bruto', 'line_ids.cantidad_conos', 'demand_qty')
+                 'line_ids.peso_bruto', 'line_ids.cantidad_conos', 'demand_qty', 'tolerancia_qty')
     def _compute_totals(self):
         for wizard in self:
+            wizard.max_tolerancia_qty = wizard.demand_qty + (wizard.tolerancia_qty or 0.0)
             selected = wizard.line_ids.filtered('selected')
             breakdown = wizard.line_ids.filtered('to_breakdown')
             wizard.selected_count = len(selected)
@@ -44,6 +58,9 @@ class StockPackageDispatchWizard(models.TransientModel):
             wizard.breakdown_count = len(breakdown)
             wizard.breakdown_base_qty = sum((selected - breakdown).mapped('peso_neto'))
             wizard.breakdown_target_qty = wizard.demand_qty - wizard.breakdown_base_qty
+            wizard.estado_tolerancia = (
+                wizard.move_id._get_estado_tolerancia_venta(wizard.selected_qty) if wizard.move_id else False
+            )
 
     # -------------------------------------------------------------------------
     # Carga de paquetes

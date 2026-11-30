@@ -24,12 +24,18 @@
                     <group colspan="2" string="Diferencia">
                         <field name="difference_qty" readonly="1" nolabel="1" colspan="2"
                                class="fs-2 fw-bold"
-                               decoration-success="difference_qty == 0"
-                               decoration-warning="difference_qty &lt; 0"
-                               decoration-danger="difference_qty &gt; 0"/>
+                               decoration-success="estado_tolerancia in ('exacto', 'dentro')"
+                               decoration-warning="estado_tolerancia in ('falta', 'sin_limite')"
+                               decoration-danger="estado_tolerancia == 'excede'"/>
                         <div colspan="2" class="text-muted small">
-                            Negativa: falta completar. Positiva: se excede la demanda.
+                            Negativa: falta completar. Positiva: se excede la demanda; revise si está dentro de la tolerancia.
                         </div>
+                        <field name="estado_tolerancia" readonly="1" nolabel="1" colspan="2" widget="badge"
+                               decoration-success="estado_tolerancia in ('exacto', 'dentro')"
+                               decoration-warning="estado_tolerancia in ('falta', 'sin_limite')"
+                               decoration-danger="estado_tolerancia == 'excede'"/>
+                        <field name="tolerancia_qty" readonly="1"/>
+                        <field name="max_tolerancia_qty" readonly="1"/>
                         <field name="breakdown_count" invisible="1"/>
                         <field name="breakdown_base_qty" readonly="1" invisible="not breakdown_count"/>
                         <field name="breakdown_target_qty" readonly="1" invisible="not breakdown_count"

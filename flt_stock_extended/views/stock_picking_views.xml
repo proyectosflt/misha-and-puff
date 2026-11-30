@@ -39,11 +39,11 @@
             <xpath expr="//field[@name='move_ids_without_package']/list/field[@name='quantity']" position="before">
                 <field name="paquetes" optional="show" sum="Total Paquetes"/>
                 <field name="conos" optional="show" sum="Total Conos"/>
-                <field name="cantidad_bruto" optional="show" sum="Total Cantidad Bruto"/>
+                <field name="cantidad_bruto" optional="show" sum="Total kg bruto"/>
             </xpath>
             <xpath expr="//field[@name='move_ids_without_package']/list/field[@name='quantity']" position="attributes">
-                <attribute name="string">Cantidad neto</attribute>
-                <attribute name="sum">Total Cantidad Neto</attribute>
+                <attribute name="string">Neto</attribute>
+                <attribute name="sum">Total neto</attribute>
             </xpath>
             <xpath expr="//field[@name='move_ids_without_package']/list/field[@name='quantity']" position="after">
                 <field name="neto_prov" optional="show" column_invisible="parent.picking_type_code != 'incoming'" sum="Total Neto Prov"/>

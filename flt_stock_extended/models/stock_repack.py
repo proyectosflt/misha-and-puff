@@ -272,6 +272,7 @@ class StockRepackLine(models.Model):
             quant.write({
                 'cantidad_conos': line.cantidad_conos or 0,
                 'tara_cono': line.tara_cono or 0.0,
+                'peso_bruto_registrado': line.peso_bruto or 0.0,
                 'inventory_quantity': line.peso_neto,
             })
 

@@ -2,6 +2,7 @@
 from markupsafe import Markup
 from odoo import models, fields, api
 from odoo.exceptions import UserError
+from .stock_package_dispatch_wizard import ESTADOS_TOLERANCIA
 
 class StockPackagesDesglose(models.Model):
     _name = 'stock.packages.desglose'
@@ -41,8 +42,14 @@ class StockPackagesDesglose(models.Model):
                                              digits='Stock Weight')
     dispatch_difference_qty = fields.Float(compute='_compute_dispatch_values', string="Diferencia resultante",
                                            digits='Stock Weight')
+    # Tolerancia de venta del despacho: misma regla que se aplica al validar
+    dispatch_tolerancia_qty = fields.Float(related='origin_move_id.tolerancia_venta', string="Tolerancia")
+    dispatch_max_tolerancia_qty = fields.Float(compute='_compute_dispatch_values', string="Máximo con tolerancia",
+                                               digits='Stock Weight')
+    dispatch_estado_tolerancia = fields.Selection(ESTADOS_TOLERANCIA, compute='_compute_dispatch_values',
+                                                  string="Estado")
 
-    @api.depends('dispatch_demand_qty', 'dispatch_base_qty',
+    @api.depends('dispatch_demand_qty', 'dispatch_base_qty', 'dispatch_tolerancia_qty',
                  'dest_line_ids.select_for_dispatch', 'dest_line_ids.peso_neto')
     def _compute_dispatch_values(self):
         for rec in self:
@@ -50,6 +57,11 @@ class StockPackagesDesglose(models.Model):
             rec.dispatch_target_qty = rec.dispatch_demand_qty - rec.dispatch_base_qty
             rec.dispatch_selected_new_qty = selected_new
             rec.dispatch_difference_qty = rec.dispatch_base_qty + selected_new - rec.dispatch_demand_qty
+            rec.dispatch_max_tolerancia_qty = rec.dispatch_demand_qty + (rec.dispatch_tolerancia_qty or 0.0)
+            rec.dispatch_estado_tolerancia = (
+                rec.origin_move_id._get_estado_tolerancia_venta(rec.dispatch_base_qty + selected_new)
+                if rec.origin_move_id else False
+            )
 
     @api.depends('source_line_ids.cantidad_conos', 'source_line_ids.peso_bruto', 'source_line_ids.peso_neto')
     def _compute_theoreticals(self):
@@ -191,13 +203,12 @@ class StockPackagesDesgloseSource(models.Model):
                 quants = line.package_id.quant_ids
                 conos = sum(quants.mapped('cantidad_conos'))
                 neto = sum(quants.mapped('quantity'))
-                tara_conos = sum((q.tara_cono * q.cantidad_conos) for q in quants)
-                tara_bolsa = line.package_id.package_type_id.base_weight or 0.0
-                
+
                 line.product_id = quants[:1].product_id
                 line.cantidad_conos = conos
                 line.peso_neto = neto
-                line.peso_bruto = neto + tara_conos + tara_bolsa
+                # Se toma el kg bruto del paquete, que respeta lo pesado en la balanza
+                line.peso_bruto = line.package_id.peso_bruto
             else:
                 line.product_id = False
                 line.cantidad_conos = 0
@@ -297,6 +308,7 @@ class StockPackagesDesgloseDest(models.Model):
             new_quant.write({
                 'cantidad_conos': line.cantidad_conos or 0,
                 'tara_cono': line.tara_cono or 0.0,
+                'peso_bruto_registrado': line.peso_bruto or 0.0,
                 'inventory_quantity': line.peso_neto,
             })
 

@@ -129,9 +129,15 @@
                     <group colspan="2">
                         <field name="dispatch_selected_new_qty"/>
                         <field name="dispatch_difference_qty" class="fs-4 fw-bold"
-                               decoration-success="dispatch_difference_qty == 0"
-                               decoration-warning="dispatch_difference_qty &lt; 0"
-                               decoration-danger="dispatch_difference_qty &gt; 0"/>
+                               decoration-success="dispatch_estado_tolerancia in ('exacto', 'dentro')"
+                               decoration-warning="dispatch_estado_tolerancia in ('falta', 'sin_limite')"
+                               decoration-danger="dispatch_estado_tolerancia == 'excede'"/>
+                        <field name="dispatch_estado_tolerancia" readonly="1" nolabel="1" colspan="2" widget="badge"
+                               decoration-success="dispatch_estado_tolerancia in ('exacto', 'dentro')"
+                               decoration-warning="dispatch_estado_tolerancia in ('falta', 'sin_limite')"
+                               decoration-danger="dispatch_estado_tolerancia == 'excede'"/>
+                        <field name="dispatch_tolerancia_qty" readonly="1"/>
+                        <field name="dispatch_max_tolerancia_qty" readonly="1"/>
                     </group>
                 </group>
             </xpath>

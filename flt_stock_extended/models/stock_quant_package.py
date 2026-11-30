@@ -49,18 +49,29 @@ class StockQuantPackage(models.Model):
 
             package.name = package._get_next_name_for_product(package.quant_ids[0].product_id)
 
-    @api.depends('quant_ids.quantity', 'quant_ids.cantidad_conos', 'quant_ids.tara_cono', 'package_type_id.base_weight')
+    @api.depends('quant_ids.quantity', 'quant_ids.cantidad_conos', 'quant_ids.tara_cono',
+                 'quant_ids.peso_bruto_registrado', 'package_type_id.base_weight')
     def _compute_totals(self):
         for package in self:
-            conos = sum(package.quant_ids.mapped('cantidad_conos'))
+            quants = package.quant_ids
+            conos = sum(quants.mapped('cantidad_conos'))
             # Net weight is directly the sum of stock quantity in the package
-            neto = sum(package.quant_ids.mapped('quantity'))
-            
-            # Total cone tare for all quants inside
-            total_tara_cono = sum(q.cantidad_conos * q.tara_cono for q in package.quant_ids)
-            # Bag/Package tare applied once per package
-            tara_bolsa = package.package_type_id.base_weight or 0.0
-            
+            neto = sum(quants.mapped('quantity'))
+
+            # Se respeta el kg bruto pesado en la balanza. Solo los paquetes
+            # antiguos, que no lo tienen registrado, lo calculan con las taras.
+            registrados = quants.filtered('peso_bruto_registrado')
+            if registrados:
+                bruto = sum(registrados.mapped('peso_bruto_registrado'))
+                sin_registro = quants - registrados
+                bruto += sum(sin_registro.mapped('quantity'))
+                bruto += sum(q.cantidad_conos * q.tara_cono for q in sin_registro)
+            else:
+                total_tara_cono = sum(q.cantidad_conos * q.tara_cono for q in quants)
+                # Bag/Package tare applied once per package
+                tara_bolsa = package.package_type_id.base_weight or 0.0
+                bruto = neto + total_tara_cono + tara_bolsa
+
             package.cantidad_conos = conos
             package.peso_neto = neto
-            package.peso_bruto = neto + total_tara_cono + tara_bolsa
+            package.peso_bruto = bruto

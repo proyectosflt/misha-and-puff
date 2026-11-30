@@ -7,6 +7,8 @@ class StockQuant(models.Model):
     
     cantidad_conos = fields.Integer(string="Conos")
     tara_cono = fields.Float(string="Tara cono unitaria", digits='Stock Weight')
+    # Kg bruto tal como se pesó en la balanza: el paquete lo muestra sin recalcularlo
+    peso_bruto_registrado = fields.Float(string="Kg bruto registrado", digits='Stock Weight')
     descripcion = fields.Text(
         string="Descripción",
         related='product_id.product_tmpl_id.descripcion',
@@ -108,7 +110,7 @@ class StockQuant(models.Model):
         store=True, 
     ) 
     peso_bruto = fields.Float(
-        string="Cantidad bruto",
+        string="Kg bruto",
         related='package_id.peso_bruto',
         readonly=True,
         digits='Stock Weight',
@@ -164,14 +166,34 @@ class StockQuant(models.Model):
             quants = self._gather(product_id, location_id, lot_id=lot_id, package_id=package_id, owner_id=owner_id, strict=True)
             if quants:
                 quant = quants[0]
-                quant.write({
+                vals = {
                     'cantidad_conos': quant.cantidad_conos + cantidad_conos,
                     'tara_cono': tara_cono or quant.tara_cono,
-                })
-        
+                }
+                if 'quant_peso_bruto' in self.env.context:
+                    vals['peso_bruto_registrado'] = quant._get_peso_bruto_registrado_actualizado(
+                        quantity, self.env.context.get('quant_peso_bruto') or 0.0, is_source)
+                quant.write(vals)
+
         return res
+
+    def _get_peso_bruto_registrado_actualizado(self, quantity, peso_bruto, is_source):
+        """Kg bruto pesado que queda en el quant después de un movimiento.
+
+        Al entrar se suma el kg bruto registrado en la línea. Al salir se descuenta
+        en proporción al neto que sale, para que una salida parcial no deje el
+        paquete en cero ni en negativo.
+        """
+        self.ensure_one()
+        if not is_source:
+            return self.peso_bruto_registrado + peso_bruto
+        # El quant ya fue actualizado: la cantidad anterior es la actual menos el movimiento
+        cantidad_anterior = self.quantity - quantity
+        if self.quantity <= 0 or cantidad_anterior <= 0:
+            return 0.0
+        return self.peso_bruto_registrado * self.quantity / cantidad_anterior
 
     def _get_inventory_fields_create(self):
         inventory_fields_create = super()._get_inventory_fields_create()
-        inventory_fields_create += ['cantidad_conos', 'tara_cono']
+        inventory_fields_create += ['cantidad_conos', 'tara_cono', 'peso_bruto_registrado']
         return inventory_fields_create
