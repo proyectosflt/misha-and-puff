@@ -20,7 +20,9 @@
 <!-- <t t-set="wide_chars" t-value="'WM'"/>
 <t t-set="narrow_chars" t-value="'I1-/. '"/> -->
 <t t-set="cw" t-value="{'W': 1.5, 'M': 1.4, 'O': 1.1, 'Q': 1.1, 'D': 1.05, 'G': 1.05, 'N': 1.05, 'H': 1.05, 'U': 1.05, 'I': 0.5, '1': 0.6, '-': 0.7, '/': 0.7, '.': 0.5}"/>
-<t t-set="head_wmax" t-value="123"/>
+<!-- La familia ocupa una fila extra arriba: las filas de códigos bajan su tamaño máximo para no tocar el código de barras -->
+<t t-set="head_wmax" t-value="97"/>
+<t t-set="fam_wmax" t-value="85"/>
 <t t-set="foot_wmax" t-value="140"/>
 
 <t t-set="tmpl" t-value="line.product_id.product_tmpl_id"/>
@@ -48,10 +50,17 @@
 <t t-set="l2_h" t-value="int(l2_w / prop)"/>
 <t t-set="l3_w" t-value="min(int(780 / (fit * line3_len)), head_wmax)"/>
 <t t-set="l3_h" t-value="int(l3_w / prop)"/>
-<t t-set="y2" t-value="25 + l1_h + 12"/>
+<!-- Primera fila: nombre de la familia, para cualquier unidad de medida -->
+<t t-set="line0" t-value="(tmpl.product_familia_id.name or '').strip().upper()"/>
+<t t-set="line0_len" t-value="sum([cw.get(c, 1.0) for c in line0]) or 1"/>
+<t t-set="l0_w" t-value="min(int(780 / (fit * line0_len)), fam_wmax)"/>
+<t t-set="l0_h" t-value="int(l0_w / prop)"/>
+<t t-set="y1" t-value="25 + l0_h + 12"/>
+<t t-set="y2" t-value="y1 + l1_h + 12"/>
 <t t-set="y3" t-value="y2 + l2_h + 12"/>
 
-^FO0,25^FB812,1,0,C^A0N,<t t-out="l1_h"/>,<t t-out="l1_w"/>^FD<t t-out="line1"/>^FS
+^FO0,25^FB812,1,0,C^A0N,<t t-out="l0_h"/>,<t t-out="l0_w"/>^FD<t t-out="line0"/>^FS
+^FO0,<t t-out="y1"/>^FB812,1,0,C^A0N,<t t-out="l1_h"/>,<t t-out="l1_w"/>^FD<t t-out="line1"/>^FS
 ^FO0,<t t-out="y2"/>^FB812,1,0,C^A0N,<t t-out="l2_h"/>,<t t-out="l2_w"/>^FD<t t-out="line2"/>^FS
 ^FO0,<t t-out="y3"/>^FB812,1,0,C^A0N,<t t-out="l3_h"/>,<t t-out="l3_w"/>^FD<t t-out="line3"/>^FS
 
@@ -101,7 +110,9 @@
 <!-- <t t-set="wide_chars" t-value="'WM'"/>
 <t t-set="narrow_chars" t-value="'I1-/. '"/> -->
 <t t-set="cw" t-value="{'W': 1.5, 'M': 1.4, 'O': 1.1, 'Q': 1.1, 'D': 1.05, 'G': 1.05, 'N': 1.05, 'H': 1.05, 'U': 1.05, 'I': 0.5, '1': 0.6, '-': 0.7, '/': 0.7, '.': 0.5}"/>
-<t t-set="head_wmax" t-value="123"/>
+<!-- La familia ocupa una fila extra arriba: las filas de códigos bajan su tamaño máximo para no tocar el código de barras -->
+<t t-set="head_wmax" t-value="97"/>
+<t t-set="fam_wmax" t-value="85"/>
 <t t-set="foot_wmax" t-value="140"/>
 
 <t t-set="quant" t-value="package.quant_ids and package.quant_ids[0]"/>
@@ -131,10 +142,17 @@
 <t t-set="l2_h" t-value="int(l2_w / prop)"/>
 <t t-set="l3_w" t-value="min(int(780 / (fit * line3_len)), head_wmax)"/>
 <t t-set="l3_h" t-value="int(l3_w / prop)"/>
-<t t-set="y2" t-value="25 + l1_h + 12"/>
+<!-- Primera fila: nombre de la familia, para cualquier unidad de medida -->
+<t t-set="line0" t-value="(tmpl.product_familia_id.name or '').strip().upper()"/>
+<t t-set="line0_len" t-value="sum([cw.get(c, 1.0) for c in line0]) or 1"/>
+<t t-set="l0_w" t-value="min(int(780 / (fit * line0_len)), fam_wmax)"/>
+<t t-set="l0_h" t-value="int(l0_w / prop)"/>
+<t t-set="y1" t-value="25 + l0_h + 12"/>
+<t t-set="y2" t-value="y1 + l1_h + 12"/>
 <t t-set="y3" t-value="y2 + l2_h + 12"/>
 
-^FO0,25^FB812,1,0,C^A0N,<t t-out="l1_h"/>,<t t-out="l1_w"/>^FD<t t-out="line1"/>^FS
+^FO0,25^FB812,1,0,C^A0N,<t t-out="l0_h"/>,<t t-out="l0_w"/>^FD<t t-out="line0"/>^FS
+^FO0,<t t-out="y1"/>^FB812,1,0,C^A0N,<t t-out="l1_h"/>,<t t-out="l1_w"/>^FD<t t-out="line1"/>^FS
 ^FO0,<t t-out="y2"/>^FB812,1,0,C^A0N,<t t-out="l2_h"/>,<t t-out="l2_w"/>^FD<t t-out="line2"/>^FS
 ^FO0,<t t-out="y3"/>^FB812,1,0,C^A0N,<t t-out="l3_h"/>,<t t-out="l3_w"/>^FD<t t-out="line3"/>^FS
 </t>
