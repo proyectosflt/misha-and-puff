@@ -52,10 +52,8 @@
                     </group>
                     
                     <notebook>
-                        <page string="Desglose y Reempacado">
-                            
-                            <!-- Table 1: Source Packages -->
-                            <separator string="Paquetes de Origen"/>
+                        <!-- Pestañas separadas para que la cabecera siga a la vista mientras se empaca -->
+                        <page string="Paquetes de origen" name="origen">
                             <field name="source_line_ids">
                                 <list editable="bottom">
                                     <field name="package_id"/>
@@ -67,9 +65,8 @@
                                     <field name="peso_neto" sum="Total Neto"/>
                                 </list>
                             </field>
-                            
-                            <!-- Table 2: Destination Packages -->
-                            <separator string="Nuevos Paquetes (Destino)"/>
+                        </page>
+                        <page string="Nuevos paquetes (destino)" name="destino">
                             <field name="dest_line_ids">
                                 <list editable="bottom">
                                     <field name="location_id" readonly="is_applied"/>
@@ -91,7 +88,6 @@
                                     <button name="action_print_label" string="Imprimir ZPL" type="object" icon="fa-print" invisible="not is_applied"/>
                                 </list>
                             </field>
-
                         </page>
                     </notebook>
                 </sheet>
@@ -114,6 +110,9 @@
             </xpath>
             <xpath expr="//field[@name='create_date']" position="replace">
                 <field name="dispatch_wizard_ref" invisible="1"/>
+            </xpath>
+            <!-- Demanda, falta cubrir y diferencia justo encima de las pestañas para no tener que desplazarse -->
+            <xpath expr="//notebook" position="before">
                 <group string="Despacho" col="6">
                     <group colspan="2">
                         <field name="origin_picking_id" readonly="1"/>
@@ -140,6 +139,10 @@
                         <field name="dispatch_max_tolerancia_qty" readonly="1"/>
                     </group>
                 </group>
+            </xpath>
+            <!-- Desde el despacho se abre directamente la pestaña de paquetes nuevos -->
+            <xpath expr="//page[@name='destino']" position="attributes">
+                <attribute name="autofocus">autofocus</attribute>
             </xpath>
             <xpath expr="//field[@name='dest_line_ids']/list/field[@name='select_for_dispatch']" position="attributes">
                 <attribute name="column_invisible">False</attribute>
