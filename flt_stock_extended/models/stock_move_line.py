@@ -15,8 +15,8 @@ class StockMoveLine(models.Model):
     tara_bolsa = fields.Float(string="Tara bolsa", compute='_compute_tara_bolsa', store=True, readonly=False, digits='Stock Weight')
     tara_cono = fields.Float(string="Tara cono", compute='_compute_tara_cono', store=True, readonly=False, digits='Stock Weight')
     tara_cono_total = fields.Float(string="Tara total", compute='_compute_tara_cono_total', store=True, readonly=False, digits='Stock Weight')
-    peso_bruto = fields.Float(string="Peso bruto", digits='Stock Weight')
-    peso_neto = fields.Float(string="Peso neto", compute='_compute_peso_neto', inverse='_inverse_peso_neto', store=True, readonly=False, digits='Stock Weight')
+    peso_bruto = fields.Float(string="Kg bruto", digits='Stock Weight')
+    peso_neto = fields.Float(string="Neto", compute='_compute_peso_neto', inverse='_inverse_peso_neto', store=True, readonly=False, digits='Stock Weight')
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -30,6 +30,23 @@ class StockMoveLine(models.Model):
         if 'package_id' in vals and not self.env.context.get('skip_package_values_sync'):
             self._sync_package_values()
         return result
+
+    def _is_applied_reception_line(self):
+        """Línea de recepción cuyo paquete ya se creó con el botón Aplicar."""
+        self.ensure_one()
+        return (self.picking_type_code == 'incoming'
+                and bool(self.result_package_id)
+                and self.state not in ('done', 'cancel'))
+
+    @api.ondelete(at_uninstall=False)
+    def _unlink_except_applied_reception(self):
+        # La cancelación del traslado sí debe poder limpiar las líneas
+        if self.env.context.get('flt_allow_unlink_applied'):
+            return
+        if any(line._is_applied_reception_line() for line in self):
+            raise UserError(
+                "No se puede eliminar una línea de recepción cuyo paquete ya fue aplicado."
+            )
 
     @api.onchange('package_id')
     def _onchange_package_id(self):
@@ -101,6 +118,17 @@ class StockMoveLine(models.Model):
             
     
 
+    def _neto_es_cantidad(self):
+        """El neto en kg solo es la cantidad cuando la línea se mide en peso.
+
+        En productos por unidades (avíos) la cantidad son unidades y el kg
+        bruto/neto es solo el pesaje, así que no debe pisar la cantidad.
+        """
+        self.ensure_one()
+        categ_peso = self.env.ref('uom.product_uom_categ_kgm', raise_if_not_found=False)
+        uom = self.product_uom_id or self.product_id.uom_id
+        return not uom or not categ_peso or uom.category_id == categ_peso
+
     @api.depends('peso_bruto', 'tara_cono_total')
     def _compute_peso_neto(self):
         for record in self:
@@ -109,19 +137,21 @@ class StockMoveLine(models.Model):
             try:
                 value = (record.peso_bruto or 0.0) - (record.tara_cono_total or 0.0)
                 record.peso_neto = value
-                if value != 0:
+                if value != 0 and record._neto_es_cantidad():
                     record.quantity = value
             except Exception:
                 continue
 
     def _inverse_peso_neto(self):
         for record in self:
-            record.quantity = record.peso_neto
+            if record._neto_es_cantidad():
+                record.quantity = record.peso_neto
 
     @api.onchange('peso_neto')
     def _onchange_peso_neto(self):
         for record in self:
-            record.quantity = record.peso_neto
+            if record._neto_es_cantidad():
+                record.quantity = record.peso_neto
 
     def _reopen_move_details(self):
         """Reopen the detailed operations dialog so it never closes after a button."""
@@ -236,6 +266,7 @@ class StockMoveLine(models.Model):
             ctx.update({
                 'quant_cantidad_conos': ml.cantidad_conos or 0,
                 'quant_tara_cono': ml.tara_cono or 0.0,
+                'quant_peso_bruto': ml.peso_bruto or 0.0,
                 'move_line_location_id': ml.location_id.id,
                 'move_line_location_dest_id': ml.location_dest_id.id,
                 'move_line_package_id': ml.package_id.id if ml.package_id else False,

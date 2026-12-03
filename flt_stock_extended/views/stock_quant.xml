@@ -29,7 +29,7 @@
                 <field name="cantidad_conos" string="Conos" optional="show" sum="Total conos"/>
             </xpath>
             <xpath expr="//field[@name='quantity']" position="attributes">
-                <attribute name="string">Cantidad neto</attribute>
+                <attribute name="string">Neto</attribute>
                 <attribute name="sum">Total neto</attribute>
             </xpath>
             <xpath expr="//field[@name='quantity']" position="before">

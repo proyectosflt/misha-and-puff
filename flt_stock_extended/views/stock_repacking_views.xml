@@ -71,25 +71,25 @@
                         <page string="Paquetes" name="packages">
                             <field name="line_ids" context="{'default_location_id': location_id}">
                                 <list editable="bottom">
-                                    <field name="location_id"/>
-                                    <field name="package_type_id"/>
-                                    <field name="cono_id"/>
+                                    <field name="location_id" readonly="is_applied"/>
+                                    <field name="package_type_id" readonly="is_applied"/>
+                                    <field name="cono_id" readonly="is_applied"/>
                                     <!-- sum="Total Conos" adds total row at footer -->
-                                    <!-- sum="Total Peso Bruto" adds total row at footer -->
-                                    <field name="tara_bolsa"/>
-                                    <field name="tara_cono"/>
-                                    <field name="cantidad_conos" sum="Total Conos"/>
+                                    <!-- sum="Total kg bruto" adds total row at footer -->
+                                    <field name="tara_bolsa" readonly="is_applied"/>
+                                    <field name="tara_cono" readonly="is_applied"/>
+                                    <field name="cantidad_conos" sum="Total Conos" readonly="is_applied"/>
                                     <field name="tara_cono_total" readonly="1"/>
-                                    <!-- sum="Total Peso Neto" adds total row at footer -->
-                                    <field name="peso_bruto" sum="Total Peso Bruto"/>
-                                    <field name="peso_neto" sum="Total Peso Neto"/>
+                                    <!-- sum="Total neto" adds total row at footer -->
+                                    <field name="peso_bruto" sum="Total kg bruto" readonly="is_applied"/>
+                                    <field name="peso_neto" sum="Total neto" readonly="is_applied"/>
                                     <!-- Readonly Created Package Link -->
                                     <field name="package_id" readonly="1" widget="many2one"/>
                                     <field name="is_applied" column_invisible="True"/>
-                                    <button name="action_copy_line" type="object" string="Copiar" icon="fa-copy" class="btn-secondary"/>
+                                    <button name="action_copy_line" type="object" string="Copiar" icon="fa-copy" class="btn-secondary o_flt_autosave"/>
 
                                     <!-- Action Buttons -->
-                                    <button name="action_apply_line" string="Aplicar" type="object" icon="fa-check" invisible="is_applied"/>
+                                    <button name="action_apply_line" string="Aplicar" type="object" icon="fa-check" class="o_flt_autosave" invisible="is_applied"/>
                                     <button name="action_print_label" string="Imprimir ZPL" type="object" icon="fa-print" invisible="not is_applied"/>
                                 </list>
                             </field>

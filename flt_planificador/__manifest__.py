@@ -1,6 +1,6 @@
 {
     'name': 'FLT Planificador',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.0.1',
     'category': 'Sales/Inventory',
     'summary': 'Gestión de planificaciones para Ventas e Inventario',
     'depends': ['base', 'sale_management', 'sale_stock', 'stock'],

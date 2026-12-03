@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- En los despachos terminados el botón Imprimir saca la guía de remisión y el albarán queda en su propio botón -->
+    <record id="view_picking_form_print_guide_remission" model="ir.ui.view">
+        <field name="name">stock.picking.form.print.guide.remission</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='%(stock.action_report_delivery)d']" position="attributes">
+                <attribute name="invisible">state != 'done' or picking_type_code == 'outgoing'</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='%(stock.action_report_delivery)d']" position="after">
+                <button name="%(flt_custom_report.action_resume_guide_report)d" string="Imprimir" type="action"
+                        invisible="state != 'done' or picking_type_code != 'outgoing'"
+                        groups="base.group_user" data-hotkey="o"/>
+                <button name="%(stock.action_report_delivery)d" string="Albarán" type="action"
+                        invisible="state != 'done' or picking_type_code != 'outgoing'"
+                        groups="base.group_user"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

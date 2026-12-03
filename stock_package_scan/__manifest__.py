@@ -11,7 +11,7 @@ Después escanee cada paquete para marcarlo como completado. Diseñado para sent
 como la aplicación de códigos de barras integrada: una entrada, una pantalla,
 retroalimentación visual instantánea por línea.
 """,
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.0.1',
     'category': 'Inventario',
     'license': 'LGPL-3',
     'depends': [

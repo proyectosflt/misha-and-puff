@@ -189,14 +189,26 @@ class StockRepackLine(models.Model):
     package_type_id = fields.Many2one('stock.package.type', string="Tipo de bolsa", required=True)
     cono_id = fields.Many2one('tipo.cono', string="Tipo de cono")
     cantidad_conos = fields.Integer(string="Conos")
-    peso_bruto = fields.Float(string="Peso bruto", digits='Stock Weight')
+    peso_bruto = fields.Float(string="Kg bruto", digits='Stock Weight')
     tara_bolsa = fields.Float(compute='_compute_tara_bolsa', readonly=False, store=True, digits='Stock Weight')
     tara_cono = fields.Float(compute='_compute_tara_cono', readonly=False, store=True, digits='Stock Weight')
     tara_cono_total = fields.Float(string="Tara total", compute='_compute_tara_cono_total', store=True, digits='Stock Weight')
-    peso_neto = fields.Float(compute='_compute_peso_neto', store=True, digits='Stock Weight',readonly=False)
+    peso_neto = fields.Float(string="Neto", compute='_compute_peso_neto', store=True, digits='Stock Weight',readonly=False)
 
     package_id = fields.Many2one('stock.quant.package', string="Paquete Creado", readonly=True, copy=False)
     is_applied = fields.Boolean(string="Aplicado", default=False, copy=False)
+
+    def write(self, vals):
+        # Una línea aplicada ya generó su paquete y descontó stock: no se puede modificar
+        allowed = {'package_id', 'is_applied'}
+        if set(vals) - allowed and self.filtered('is_applied'):
+            raise UserError("No se puede modificar una línea que ya fue aplicada.")
+        return super().write(vals)
+
+    @api.ondelete(at_uninstall=False)
+    def _unlink_except_applied(self):
+        if self.filtered('is_applied'):
+            raise UserError("No se puede eliminar una línea que ya fue aplicada.")
 
     def _default_location_id(self):
         repack_id = self.env.context.get('default_repack_id')
@@ -260,6 +272,7 @@ class StockRepackLine(models.Model):
             quant.write({
                 'cantidad_conos': line.cantidad_conos or 0,
                 'tara_cono': line.tara_cono or 0.0,
+                'peso_bruto_registrado': line.peso_bruto or 0.0,
                 'inventory_quantity': line.peso_neto,
             })
 

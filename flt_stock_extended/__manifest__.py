@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Stock Extended',
+    'version': '18.0.1.2.5',
     'category': 'Stock',
     'summary': 'Add new features to stock module',
     'depends': ['base', 'stock', 'purchase', 'sale', 'sale_stock', 'purchase_stock', 'stock_delivery', 'mail', 'mrp', 'mrp_subcontracting'],
@@ -16,6 +17,7 @@
         'views/stock_quant_package.xml',
         'views/stock_packages_desglose_views.xml',
         'views/stock_repacking_views.xml',
+        'views/stock_package_dispatch_wizard_views.xml',
         'views/color_family_views.xml',
         'views/product_attribute_value_views.xml',
         'views/tipo_cono_views.xml',
@@ -31,6 +33,9 @@
             'flt_stock_extended/static/src/js/picking_leave_warning.js',
             'flt_stock_extended/static/src/js/product_search_dropdown.js',
             'flt_stock_extended/static/src/js/list_global_totals.js',
+            'flt_stock_extended/static/src/js/x2many_autosave_button.js',
+            'flt_stock_extended/static/src/xml/x2many_autosave_button.xml',
+            'flt_stock_extended/static/src/scss/list_description_ellipsis.scss',
         ],
     },
     'installable': True,

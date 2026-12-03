@@ -31,6 +31,10 @@
             <xpath expr="//list" position="attributes">
                 <attribute name="default_order">no_priority asc, scheduled_day asc, pri_tp_sort asc, pri_cp_sort asc</attribute>
             </xpath>
+            <!-- Mostrar la fecha programada como fecha y no en palabras ("Ayer", "Hoy") -->
+            <xpath expr="//field[@name='scheduled_date']" position="attributes">
+                <attribute name="widget">date</attribute>
+            </xpath>
             <!-- Añadimos las columnas visuales -->
             <field name="partner_id" position="after">
                 <field name="temporada" optional="show"/>

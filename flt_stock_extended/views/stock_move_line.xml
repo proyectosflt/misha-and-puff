@@ -16,7 +16,7 @@
             </xpath>
             <xpath expr="//field[@name='location_dest_id' and not(@column_invisible='True')]" position="after">
                 <!-- <field name="package_id" column_invisible="parent.picking_type_id == 1"/> -->
-                <field name="package_type_id" column_invisible="parent.picking_type_id != 1"/>
+                <field name="package_type_id" column_invisible="parent.picking_type_id != 1" readonly="result_package_id and picking_type_code == 'incoming'"/>
             </xpath>
             <xpath expr="//field[@name='quantity']" position="before">
                 <!-- <field name="tara_bolsa" column_invisible="parent.picking_type_id != 1"/>
@@ -28,21 +28,22 @@
                 <!-- <field name="date" column_invisible="1"/> -->
                 <!-- <field name="location_processed" column_invisible="1"/> -->
                 <!-- <field name="lots_visible" column_invisible="1"/> -->
-                <field name="tara_bolsa" column_invisible="parent.picking_type_id != 1"/>
-                <field name="cono_id" column_invisible="parent.picking_type_id != 1"/>
-                <field name="tara_cono" column_invisible="parent.picking_type_id != 1"/>
-                <field name="cantidad_conos" sum="Total conos"/> 
-                <field name="tara_cono_total" sum="Total tara conos"/>
-                <field name="peso_bruto" sum="Total peso bruto"/>
-                <field name="peso_neto" sum="Total peso neto"/>
+                <field name="picking_type_code" column_invisible="True"/>
+                <field name="tara_bolsa" column_invisible="parent.picking_type_id != 1" readonly="result_package_id and picking_type_code == 'incoming'"/>
+                <field name="cono_id" column_invisible="parent.picking_type_id != 1" readonly="result_package_id and picking_type_code == 'incoming'"/>
+                <field name="tara_cono" column_invisible="parent.picking_type_id != 1" readonly="result_package_id and picking_type_code == 'incoming'"/>
+                <field name="cantidad_conos" sum="Total conos" readonly="result_package_id and picking_type_code == 'incoming'"/>
+                <field name="tara_cono_total" sum="Total tara conos" readonly="result_package_id and picking_type_code == 'incoming'"/>
+                <field name="peso_bruto" sum="Total kg bruto" readonly="result_package_id and picking_type_code == 'incoming'"/>
+                <field name="peso_neto" sum="Total neto" readonly="result_package_id and picking_type_code == 'incoming'"/>
             </xpath>
             <xpath expr="//field[@name='quantity']" position="attributes">
                 <attribute name="optional">hide</attribute>
             </xpath>
             <xpath expr="//list" position="inside">
-                <button name="action_duplicar" string="Duplicar" type="object"
+                <button name="action_duplicar" string="Duplicar" type="object" class="o_flt_autosave"
                         column_invisible="parent.state in ('done', 'cancel')"/>
-                <button name="action_apply_package" string="Aplicar" type="object" icon="fa-check"
+                <button name="action_apply_package" string="Aplicar" type="object" icon="fa-check" class="o_flt_autosave"
                     column_invisible="parent.picking_type_id != 1"
                     invisible="result_package_id or parent.state in ('done', 'cancel')"/>
                 <button name="action_print_zpl_label" string="Imprimir ZPL" type="object" icon="fa-print"
@@ -69,16 +70,16 @@
             </xpath>
              <xpath expr="//field[@name='location_dest_id' and not(@column_invisible='True')]" position="after">
                 <!-- <field name="package_id"/> -->
-                <field name="package_type_id"/>
+                <field name="package_type_id" readonly="result_package_id and picking_type_code == 'incoming'"/>
             </xpath>
             <xpath expr="//field[@name='quantity']" position="before">
-                <field name="tara_bolsa" column_invisible="picking_type_code != 'incoming'"/>
-                <field name="cono_id" column_invisible="picking_type_code != 'incoming'"/>
-                <field name="cantidad_conos"/>
-                <field name="tara_cono" column_invisible="picking_type_code != 'incoming'"/>
-                <field name="tara_cono_total"/>
-                <field name="peso_bruto"/>
-                <field name="peso_neto"/>
+                <field name="tara_bolsa" column_invisible="picking_type_code != 'incoming'" readonly="result_package_id and picking_type_code == 'incoming'"/>
+                <field name="cono_id" column_invisible="picking_type_code != 'incoming'" readonly="result_package_id and picking_type_code == 'incoming'"/>
+                <field name="cantidad_conos" readonly="result_package_id and picking_type_code == 'incoming'"/>
+                <field name="tara_cono" column_invisible="picking_type_code != 'incoming'" readonly="result_package_id and picking_type_code == 'incoming'"/>
+                <field name="tara_cono_total" readonly="result_package_id and picking_type_code == 'incoming'"/>
+                <field name="peso_bruto" readonly="result_package_id and picking_type_code == 'incoming'"/>
+                <field name="peso_neto" readonly="result_package_id and picking_type_code == 'incoming'"/>
             </xpath>
             <xpath expr="//field[@name='quantity']" position="attributes">
                 <attribute name="optional">hide</attribute>
@@ -87,7 +88,7 @@
                 <field name="picking_id" column_invisible="True"/>
                 <field name="picking_type_code" column_invisible="True"/>
                 <field name="state" column_invisible="True"/>
-                <button name="action_apply_package" string="Aplicar" type="object" icon="fa-check"
+                <button name="action_apply_package" string="Aplicar" type="object" icon="fa-check" class="o_flt_autosave"
                     invisible="picking_type_code != 'incoming' or result_package_id or state in ('done', 'cancel')"/>
                 <button name="action_print_zpl_label" string="Imprimir ZPL" type="object" icon="fa-print"
                     invisible="picking_type_code != 'incoming' or not result_package_id or state == 'cancel'"/>
@@ -125,7 +126,7 @@
             <attribute name="mode">list</attribute>
         </xpath>
         <xpath expr="//field[@name='product_uom_qty']/ancestor::div[@class='o_row']" position="after">
-            <field name="quantity" string="Cantidad" readonly="1" invisible="picking_code != 'outgoing'"/>
+            <field name="quantity" string="Neto" readonly="1" invisible="picking_code != 'outgoing'"/>
         </xpath>
         <xpath expr="//form/group" position="attributes">
             <attribute name="col">6</attribute>

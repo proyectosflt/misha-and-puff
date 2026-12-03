@@ -1,6 +1,8 @@
 from odoo import models, fields
 from odoo.exceptions import UserError
 
+from .planificador_utils import local_datetime
+
 class FltPlanificadorLine(models.Model):
     _name = 'flt.planificador.line'
     _description = 'Línea de Planificación'
@@ -121,6 +123,8 @@ class FltPlanificadorLine(models.Model):
 
         for key, lineas in grupos.items():
             fecha, temporada, programa, partner_id = key
+            # La fecha planificada es local: se pasa a datetime UTC para no caer en el día anterior
+            fecha_dt = local_datetime(fecha, self.env.company)
 
             lineas_ordenadas = sorted(
                 lineas,
@@ -133,7 +137,7 @@ class FltPlanificadorLine(models.Model):
 
             so_vals = {
                 'partner_id': partner_id,
-                'commitment_date': fecha,
+                'commitment_date': fecha_dt,
                 'temporada': temporada,
                 'programa': programa,
                 'pri_tp': min_pri_tp,
@@ -156,7 +160,7 @@ class FltPlanificadorLine(models.Model):
                     'programa': programa,
                     'pri_tp': min_pri_tp,
                     'pri_cp': min_pri_cp,
-                    'scheduled_date': fecha, # Forzamos la fecha programada
+                    'scheduled_date': fecha_dt, # Forzamos la fecha programada
                     'planificador_line_ids': [(6, 0, lineas.ids)]
                 })
 

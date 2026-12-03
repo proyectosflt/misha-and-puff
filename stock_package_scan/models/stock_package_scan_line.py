@@ -20,10 +20,10 @@ class StockPackageScanLine(models.Model):
     cantidad_conos = fields.Integer(
         related='package_id.cantidad_conos', string='Conos')
     peso_bruto = fields.Float(
-        related='package_id.peso_bruto', string='Cantidad bruto',
+        related='package_id.peso_bruto', string='Kg bruto',
         digits='Stock Weight')
     product_qty = fields.Float(
-        string='Cantidad neto',
+        string='Neto',
         help="Cantidad del producto buscado que había en este paquete "
              "cuando se añadió a la lista.")
     scanned = fields.Boolean(string='Escaneado', default=False)
