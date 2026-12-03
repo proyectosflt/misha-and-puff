@@ -85,8 +85,8 @@
 <t t-set="header3" t-value="'KG' if is_unit_uom else 'KGN'"/>
 <t t-set="conos_val" t-value="'{:g}'.format(line.quantity or 0.0) if is_unit_uom else (line.cantidad_conos or '')"/>
 <t t-set="bruto_val" t-value="('UNID' if line.product_uom_id.name == 'Unidades' else line.product_uom_id.name) if is_unit_uom else '{:.3f}'.format(line.peso_bruto or 0.0)"/>
-<!-- En unidades la cantidad son unidades: el KG es el neto pesado de la línea -->
-<t t-set="neto_val" t-value="'{:.3f}'.format(line.peso_neto or 0.0)"/>
+<!-- En unidades la cantidad son unidades: el KG es el kg bruto pesado de la línea -->
+<t t-set="neto_val" t-value="'{:.3f}'.format(line.peso_bruto or 0.0) if is_unit_uom else '{:.3f}'.format(line.peso_neto or 0.0)"/>
 ^FO0,<t t-out="foot_y"/>^FB270,1,0,C^A0N,73,62^FD<t t-out="header1"/>^FS
 ^FO271,<t t-out="foot_y"/>^FB270,1,0,C^A0N,73,62^FD<t t-out="header2"/>^FS
 ^FO542,<t t-out="foot_y"/>^FB270,1,0,C^A0N,73,62^FD<t t-out="header3"/>^FS
@@ -191,8 +191,8 @@
 <t t-set="header3" t-value="'KG' if is_unit_uom else 'KGN'"/>
 <t t-set="conos_val" t-value="'{:g}'.format(quant.quantity or 0.0) if is_unit_uom else (package.cantidad_conos or '')"/>
 <t t-set="bruto_val" t-value="('UNID' if quant.product_id.uom_id.name == 'Unidades' else quant.product_id.uom_id.name) if is_unit_uom else '{:.3f}'.format(package.peso_bruto or 0.0)"/>
-<!-- En unidades la cantidad son unidades: el KG es el neto pesado del paquete -->
-<t t-set="neto_val" t-value="'{:.3f}'.format(package._get_kg_neto_unidades()) if is_unit_uom else '{:.3f}'.format(package.peso_neto or 0.0)"/>
+<!-- En unidades la cantidad son unidades: el KG es el kg bruto pesado del paquete -->
+<t t-set="neto_val" t-value="'{:.3f}'.format(package._get_kg_bruto_unidades()) if is_unit_uom else '{:.3f}'.format(package.peso_neto or 0.0)"/>
 ^FO0,<t t-out="foot_y"/>^FB270,1,0,C^A0N,73,62^FD<t t-out="header1"/>^FS
 ^FO271,<t t-out="foot_y"/>^FB270,1,0,C^A0N,73,62^FD<t t-out="header2"/>^FS
 ^FO542,<t t-out="foot_y"/>^FB270,1,0,C^A0N,73,62^FD<t t-out="header3"/>^FS
