@@ -118,6 +118,17 @@ class StockMoveLine(models.Model):
             
     
 
+    def _neto_es_cantidad(self):
+        """El neto en kg solo es la cantidad cuando la línea se mide en peso.
+
+        En productos por unidades (avíos) la cantidad son unidades y el kg
+        bruto/neto es solo el pesaje, así que no debe pisar la cantidad.
+        """
+        self.ensure_one()
+        categ_peso = self.env.ref('uom.product_uom_categ_kgm', raise_if_not_found=False)
+        uom = self.product_uom_id or self.product_id.uom_id
+        return not uom or not categ_peso or uom.category_id == categ_peso
+
     @api.depends('peso_bruto', 'tara_cono_total')
     def _compute_peso_neto(self):
         for record in self:
@@ -126,19 +137,21 @@ class StockMoveLine(models.Model):
             try:
                 value = (record.peso_bruto or 0.0) - (record.tara_cono_total or 0.0)
                 record.peso_neto = value
-                if value != 0:
+                if value != 0 and record._neto_es_cantidad():
                     record.quantity = value
             except Exception:
                 continue
 
     def _inverse_peso_neto(self):
         for record in self:
-            record.quantity = record.peso_neto
+            if record._neto_es_cantidad():
+                record.quantity = record.peso_neto
 
     @api.onchange('peso_neto')
     def _onchange_peso_neto(self):
         for record in self:
-            record.quantity = record.peso_neto
+            if record._neto_es_cantidad():
+                record.quantity = record.peso_neto
 
     def _reopen_move_details(self):
         """Reopen the detailed operations dialog so it never closes after a button."""

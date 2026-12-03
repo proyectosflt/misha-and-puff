@@ -75,3 +75,20 @@ class StockQuantPackage(models.Model):
             package.cantidad_conos = conos
             package.peso_neto = neto
             package.peso_bruto = bruto
+
+    def _get_kg_neto_unidades(self):
+        """Kg neto de un paquete de producto en unidades (avíos), para la etiqueta.
+
+        La cantidad del quant son unidades, así que el neto en kg sale del kg bruto
+        pesado en la balanza menos la tara de conos y de la bolsa. Los paquetes sin
+        kg bruto registrado usan el peso unitario del producto.
+        """
+        self.ensure_one()
+        quants = self.quant_ids
+        registrados = quants.filtered('peso_bruto_registrado')
+        if not registrados:
+            return sum(q.quantity * (q.product_id.weight or 0.0) for q in quants)
+        bruto = sum(registrados.mapped('peso_bruto_registrado'))
+        tara_conos = sum(q.cantidad_conos * q.tara_cono for q in registrados)
+        tara_bolsa = self.package_type_id.base_weight or 0.0
+        return max(bruto - tara_conos - tara_bolsa, 0.0)

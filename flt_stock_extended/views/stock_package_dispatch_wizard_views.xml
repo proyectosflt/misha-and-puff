@@ -61,9 +61,9 @@
                         <field name="location_id" readonly="1" optional="show"/>
                         <field name="color_code" readonly="1" optional="show"/>
                         <field name="descripcion" readonly="1" optional="show"/>
-                        <field name="cantidad_conos" readonly="1" sum="Total conos"/>
-                        <field name="peso_bruto" readonly="1" sum="Total bruto"/>
-                        <field name="peso_neto" readonly="1" sum="Total neto"/>
+                        <field name="cantidad_conos" readonly="1"/>
+                        <field name="peso_bruto" readonly="1"/>
+                        <field name="peso_neto" readonly="1"/>
                         <field name="is_new" readonly="1" optional="show"/>
                         <field name="to_breakdown" widget="boolean_toggle"/>
                     </list>
