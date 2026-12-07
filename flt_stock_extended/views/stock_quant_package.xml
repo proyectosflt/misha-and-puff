@@ -12,4 +12,67 @@
             </xpath>
         </field>
     </record>
+
+    <!-- Archivado de paquetes: Odoo no lo trae para los paquetes -->
+    <record id="view_quant_package_form_archive" model="ir.ui.view">
+        <field name="name">stock.quant.package.form.archive</field>
+        <field name="model">stock.quant.package</field>
+        <field name="inherit_id" ref="stock.view_quant_package_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="active" invisible="1"/>
+                <field name="archived_from_line" invisible="1"/>
+                <button name="action_archive" type="object" string="Archivar" icon="fa-archive"
+                        invisible="not active"
+                        confirm="¿Archivar este paquete? Su stock se llevará a cero con un ajuste de inventario y se podrá restaurar al desarchivarlo."/>
+                <button name="action_unarchive" type="object" string="Desarchivar" icon="fa-undo"
+                        invisible="active or archived_from_line"
+                        confirm="¿Desarchivar este paquete? Se restaurará el contenido que tenía al archivarse."/>
+            </xpath>
+            <xpath expr="//sheet" position="inside">
+                <widget name="web_ribbon" title="Archivado" bg_color="text-bg-danger" invisible="active"/>
+            </xpath>
+            <xpath expr="//div[hasclass('oe_title')]" position="after">
+                <div class="alert alert-warning" role="alert" invisible="active or not archived_from_line">
+                    Paquete anulado desde la línea que lo creó: su contenido volvió a quedar disponible y no se puede desarchivar.
+                </div>
+                <div class="alert alert-info" role="alert" invisible="active or archived_from_line or not archived_summary">
+                    Contenido que se restaurará al desarchivar: <field name="archived_summary" class="d-inline fw-bold"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_quant_package_tree_archive" model="ir.ui.view">
+        <field name="name">stock.quant.package.list.archive</field>
+        <field name="model">stock.quant.package</field>
+        <field name="inherit_id" ref="stock.view_quant_package_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="attributes">
+                <attribute name="decoration-muted">not active</attribute>
+            </xpath>
+            <xpath expr="//list" position="inside">
+                <field name="active" column_invisible="True"/>
+                <field name="archived_from_line" column_invisible="True"/>
+                <button name="action_archive" type="object" string="Archivar" icon="fa-archive"
+                        invisible="not active"
+                        confirm="¿Archivar este paquete? Su stock se llevará a cero con un ajuste de inventario y se podrá restaurar al desarchivarlo."/>
+                <button name="action_unarchive" type="object" string="Desarchivar" icon="fa-undo"
+                        invisible="active or archived_from_line"
+                        confirm="¿Desarchivar este paquete? Se restaurará el contenido que tenía al archivarse."/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="quant_package_search_view_archive" model="ir.ui.view">
+        <field name="name">stock.quant.package.search.archive</field>
+        <field name="model">stock.quant.package</field>
+        <field name="inherit_id" ref="stock.quant_package_search_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='internal']" position="after">
+                <separator/>
+                <filter string="Archivados" name="archived" domain="[('active', '=', False)]"/>
+            </xpath>
+        </field>
+    </record>
 </odoo>

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 from odoo import api, models, fields
+from markupsafe import Markup
 from odoo.exceptions import UserError
 
 
@@ -17,6 +18,59 @@ class StockMoveLine(models.Model):
     tara_cono_total = fields.Float(string="Tara total", compute='_compute_tara_cono_total', store=True, readonly=False, digits='Stock Weight')
     peso_bruto = fields.Float(string="Kg bruto", digits='Stock Weight')
     peso_neto = fields.Float(string="Neto", compute='_compute_peso_neto', inverse='_inverse_peso_neto', store=True, readonly=False, digits='Stock Weight')
+    # Paquete creado con Aplicar en una recepción sin validar (aún no revertido)
+    package_applied = fields.Boolean(string="Paquete aplicado", compute='_compute_package_applied')
+    result_package_archived = fields.Boolean(string="Archivado", compute='_compute_result_package_archived')
+
+    @api.depends('result_package_id', 'state')
+    def _compute_package_applied(self):
+        self.package_applied = False
+        lines = self.filtered(
+            lambda l: l.picking_type_code == 'incoming' and l.result_package_id
+            and l.picking_id and l.state not in ('done', 'cancel')
+        )
+        applied = set()
+        for picking in lines.picking_id:
+            for move in picking._get_package_application_moves():
+                for package in move.move_line_ids.result_package_id:
+                    applied.add((picking.id, package.id))
+        for line in lines:
+            line.package_applied = (line.picking_id.id, line.result_package_id.id) in applied
+
+    @api.depends('result_package_id.active')
+    def _compute_result_package_archived(self):
+        for line in self:
+            line.result_package_archived = bool(line.result_package_id) and not line.result_package_id.active
+
+    def action_archive_package(self):
+        """Archiva el paquete creado en la línea de recepción.
+
+        Antes de validar deshace el Aplicar: revierte su movimiento, quita el paquete de la línea
+        (que vuelve a ser editable) y anula el paquete. Con la recepción validada es un archivado
+        normal, que se puede revertir.
+        """
+        for line in self:
+            package = line.result_package_id
+            if line.picking_type_code != 'incoming' or not package:
+                raise UserError("La línea no tiene un paquete creado.")
+            if not package.active:
+                raise UserError("El paquete %s ya está archivado." % package.name)
+            if line.state == 'done':
+                package._archive_packages(save_content=True)
+                line.picking_id.message_post(body=Markup(
+                    "<p>Se archivó el paquete <b>%s</b>.</p>") % package.name)
+                continue
+            if not line.package_applied:
+                raise UserError(
+                    "El paquete %s no se creó con Aplicar en esta recepción: no se puede archivar desde aquí."
+                    % package.name)
+            line.picking_id._reverse_package_application_moves(packages=package)
+            super(StockMoveLine, line).write({'result_package_id': False})
+            package.with_context(flt_archive_from_line=True)._archive_packages(save_content=False)
+            line.picking_id.message_post(body=Markup(
+                "<p>Se anuló el paquete <b>%s</b> de la línea de recepción; la línea quedó disponible "
+                "para volver a aplicarse.</p>") % package.name)
+        return self._reopen_move_details()
 
     @api.model_create_multi
     def create(self, vals_list):

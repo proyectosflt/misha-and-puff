@@ -56,10 +56,10 @@ class StockPackagesDesglose(models.Model):
             rec.source_packages_display = ", ".join(rec.source_line_ids.package_id.mapped('name'))
 
     @api.depends('dispatch_demand_qty', 'dispatch_base_qty', 'dispatch_tolerancia_qty',
-                 'dest_line_ids.select_for_dispatch', 'dest_line_ids.peso_neto')
+                 'dest_line_ids.select_for_dispatch', 'dest_line_ids.peso_neto', 'dest_line_ids.package_archived')
     def _compute_dispatch_values(self):
         for rec in self:
-            selected_new = sum(rec.dest_line_ids.filtered('select_for_dispatch').mapped('peso_neto'))
+            selected_new = sum(rec._get_active_dest_lines().filtered('select_for_dispatch').mapped('peso_neto'))
             rec.dispatch_target_qty = rec.dispatch_demand_qty - rec.dispatch_base_qty
             rec.dispatch_selected_new_qty = selected_new
             rec.dispatch_difference_qty = rec.dispatch_base_qty + selected_new - rec.dispatch_demand_qty
@@ -76,12 +76,19 @@ class StockPackagesDesglose(models.Model):
             rec.theoretical_bruto = sum(rec.source_line_ids.mapped('peso_bruto'))
             rec.theoretical_neto = sum(rec.source_line_ids.mapped('peso_neto'))
 
-    @api.depends('dest_line_ids.cantidad_conos', 'dest_line_ids.peso_bruto', 'dest_line_ids.peso_neto')
+    def _get_active_dest_lines(self):
+        """Líneas de destino que cuentan: las de paquetes archivados quedan solo como registro."""
+        self.ensure_one()
+        return self.dest_line_ids.filtered(lambda l: not l.package_archived)
+
+    @api.depends('dest_line_ids.cantidad_conos', 'dest_line_ids.peso_bruto', 'dest_line_ids.peso_neto',
+                 'dest_line_ids.package_archived')
     def _compute_packed(self):
         for rec in self:
-            rec.packed_conos = sum(rec.dest_line_ids.mapped('cantidad_conos'))
-            rec.packed_bruto = sum(rec.dest_line_ids.mapped('peso_bruto'))
-            rec.packed_neto = sum(rec.dest_line_ids.mapped('peso_neto'))
+            lines = rec._get_active_dest_lines()
+            rec.packed_conos = sum(lines.mapped('cantidad_conos'))
+            rec.packed_bruto = sum(lines.mapped('peso_bruto'))
+            rec.packed_neto = sum(lines.mapped('peso_neto'))
 
     @api.depends('theoretical_conos', 'theoretical_bruto', 'theoretical_neto',
                  'packed_conos', 'packed_bruto', 'packed_neto')
@@ -100,7 +107,7 @@ class StockPackagesDesglose(models.Model):
         if not self.source_line_ids:
             raise UserError("Debe agregar al menos un paquete de origen.")
         
-        if not self.dest_line_ids:
+        if not self._get_active_dest_lines():
             raise UserError("Debe generar al menos un paquete nuevo de destino.")
 
         if self.remaining_conos != 0:
@@ -205,7 +212,7 @@ class StockPackagesDesglose(models.Model):
 
         new_packages_vals = [
             (line.package_id, line.select_for_dispatch)
-            for line in self.dest_line_ids
+            for line in self._get_active_dest_lines()
             if line.package_id
         ]
         wizard._apply_breakdown_result(source_packages, new_packages_vals)
@@ -284,6 +291,7 @@ class StockPackagesDesgloseDest(models.Model):
     
     package_id = fields.Many2one('stock.quant.package', string="Paquete Creado", readonly=True, copy=False)
     is_applied = fields.Boolean(string="Aplicado", default=False, copy=False)
+    package_archived = fields.Boolean(string="Archivado", compute='_compute_package_archived')
     select_for_dispatch = fields.Boolean(string="Llevar al despacho", copy=False,
                                          help="El paquete nuevo vuelve marcado a la selección del despacho.")
 
@@ -298,6 +306,33 @@ class StockPackagesDesgloseDest(models.Model):
     def _unlink_except_applied(self):
         if self.filtered('is_applied'):
             raise UserError("No se puede eliminar una línea que ya fue aplicada.")
+
+    @api.depends('package_id.active')
+    def _compute_package_archived(self):
+        for line in self:
+            line.package_archived = bool(line.package_id) and not line.package_id.active
+
+    def action_archive_package(self):
+        """Archiva el paquete creado por la línea.
+
+        Con el desglose abierto los paquetes de origen aún tienen el stock: el paquete nuevo se
+        anula y la línea deja de contar para que se vuelva a empacar. Con el desglose cerrado es
+        un archivado normal, que se puede revertir.
+        """
+        for line in self:
+            if not line.is_applied or not line.package_id:
+                raise UserError("La línea aún no ha creado un paquete.")
+            if line.package_archived:
+                raise UserError("El paquete %s ya está archivado." % line.package_id.name)
+            is_open = line.desglose_id.state == 'draft'
+            package = line.package_id
+            package.with_context(flt_archive_from_line=True)._archive_packages(save_content=not is_open)
+            line.desglose_id.message_post(
+                body=Markup("<p>Se archivó el paquete <b>%s</b>%s.</p>") % (
+                    package.name,
+                    " y su contenido quedó disponible para volver a empacar" if is_open else ""),
+            )
+        return self._get_dispatch_reopen_action()
 
     @api.onchange('desglose_id')
     def _onchange_desglose_id(self):

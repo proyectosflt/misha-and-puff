@@ -112,9 +112,10 @@ class StockPicking(models.Model):
             picking._reverse_package_application_moves()
         return result
 
-    def _reverse_package_application_moves(self):
+    def _get_package_application_moves(self):
+        """Movimientos de inventario hechos por el botón Aplicar de esta recepción y aún no revertidos."""
         self.ensure_one()
-        package_moves = self.env['stock.move'].search([
+        return self.env['stock.move'].search([
             ('name', '=', self._PACKAGE_APPLICATION_MOVE_NAME),
             ('origin', '=', self.name),
             ('company_id', '=', self.company_id.id),
@@ -122,6 +123,14 @@ class StockPicking(models.Model):
             ('is_inventory', '=', True),
             ('state', '=', 'done'),
         ]).filtered(lambda move: not move.returned_move_ids)
+
+    def _reverse_package_application_moves(self, packages=None):
+        """Revierte los movimientos de Aplicar; con packages, solo los de esos paquetes."""
+        self.ensure_one()
+        package_moves = self._get_package_application_moves()
+        if packages is not None:
+            package_moves = package_moves.filtered(
+                lambda move: move.move_line_ids.result_package_id & packages)
 
         for package_move in package_moves:
             inventory_location = package_move.location_id
