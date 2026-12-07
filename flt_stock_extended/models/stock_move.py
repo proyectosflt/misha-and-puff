@@ -98,6 +98,13 @@ class StockMove(models.Model):
         self.ensure_one()
         return self.env['stock.package.dispatch.wizard'].action_open_for_move(self)
 
+    def action_show_details(self):
+        action = super().action_show_details()
+        # Marca que el detalle se abrió como diálogo de acción (botón Detalles) y no como
+        # diálogo de la línea del traslado: la selección de paquetes vuelve distinto en cada caso
+        action['context'] = dict(action.get('context') or {}, flt_move_details_action=True)
+        return action
+
     def _action_cancel(self):
         # Al cancelar se permite eliminar las líneas de recepción con paquete aplicado
         return super(StockMove, self.with_context(flt_allow_unlink_applied=True))._action_cancel()

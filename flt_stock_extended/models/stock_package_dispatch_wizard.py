@@ -28,6 +28,9 @@ class StockPackageDispatchWizard(models.TransientModel):
     demand_qty = fields.Float(related='move_id.product_uom_qty', string="Demanda", digits='Stock Weight')
 
     line_ids = fields.One2many('stock.package.dispatch.wizard.line', 'wizard_id', string="Paquetes disponibles")
+    # True si se abrió desde el diálogo de acción del movimiento (botón Detalles); False si se abrió
+    # desde el diálogo de la línea del traslado, que sigue abierto debajo y solo hay que recargar
+    from_move_details = fields.Boolean()
 
     selected_count = fields.Integer(compute='_compute_totals', string="Paquetes seleccionados")
     selected_conos = fields.Integer(compute='_compute_totals', string="Conos seleccionados")
@@ -139,6 +142,7 @@ class StockPackageDispatchWizard(models.TransientModel):
 
         wizard = self.create({
             'move_id': move.id,
+            'from_move_details': bool(self.env.context.get('flt_move_details_action')),
             'line_ids': [
                 (0, 0, self._prepare_line_vals(
                     package,
@@ -258,11 +262,21 @@ class StockPackageDispatchWizard(models.TransientModel):
             # El create sincroniza conos, taras y pesos desde el paquete
             self.env['stock.move.line'].create(vals_list)
 
-        return move.action_show_details()
+        return self._get_return_action()
 
     def action_cancel(self):
         self.ensure_one()
-        return self.move_id.action_show_details()
+        return self._get_return_action()
+
+    def _get_return_action(self):
+        """Vuelve al detalle del movimiento sin dejar dos ventanas abiertas.
+
+        Desde el diálogo de la línea del traslado basta con cerrar: Odoo recarga ese diálogo.
+        Desde el diálogo de acción (botón Detalles), la selección lo reemplazó y hay que reabrirlo.
+        """
+        if self.from_move_details:
+            return self.move_id.action_show_details()
+        return {'type': 'ir.actions.act_window_close'}
 
 
 class StockPackageDispatchWizardLine(models.TransientModel):
