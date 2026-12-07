@@ -144,6 +144,13 @@
             <xpath expr="//page[@name='destino']" position="attributes">
                 <attribute name="autofocus">autofocus</attribute>
             </xpath>
+            <!-- Un desglose finalizado solo se consulta (y se reimprimen etiquetas) -->
+            <xpath expr="//field[@name='source_line_ids']" position="attributes">
+                <attribute name="readonly">state == 'done'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='dest_line_ids']" position="attributes">
+                <attribute name="readonly">state == 'done'</attribute>
+            </xpath>
             <xpath expr="//field[@name='dest_line_ids']/list/field[@name='select_for_dispatch']" position="attributes">
                 <attribute name="column_invisible">False</attribute>
                 <attribute name="widget">boolean_toggle</attribute>
@@ -152,9 +159,14 @@
             <xpath expr="//sheet" position="after">
                 <footer>
                     <button name="action_finalizar_and_return" type="object" string="Finalizar y volver a la selección"
-                            class="btn-primary" data-hotkey="q"/>
+                            class="btn-primary" data-hotkey="q" invisible="state != 'draft'"/>
+                    <!-- Deja el desglose en curso para retomarlo luego desde la selección de paquetes -->
+                    <button name="action_return_to_selection" type="object" string="Volver sin finalizar"
+                            class="btn-secondary" data-hotkey="b" invisible="state != 'draft'"/>
+                    <button name="action_return_to_selection" type="object" string="Volver a la selección"
+                            class="btn-primary" data-hotkey="b" invisible="state == 'draft'"/>
                     <button name="action_cancel_and_return" type="object" string="Cancelar y volver"
-                            class="btn-secondary" data-hotkey="x"/>
+                            class="btn-secondary" data-hotkey="x" invisible="state != 'draft'"/>
                 </footer>
             </xpath>
         </field>

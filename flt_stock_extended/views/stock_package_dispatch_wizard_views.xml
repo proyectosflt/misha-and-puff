@@ -53,6 +53,31 @@
                             invisible="not breakdown_count"/>
                 </div>
 
+                <!-- Desgloses del movimiento: permite volver a uno en curso sin pasar por Inventario -->
+                <div invisible="not desglose_ids" class="mb-2">
+                    <div class="fw-bold mb-1">
+                        Desgloses de este producto
+                        <span class="badge text-bg-warning ms-1" invisible="not desglose_draft_count">
+                            <field name="desglose_draft_count" class="d-inline"/> en curso
+                        </span>
+                    </div>
+                    <field name="desglose_ids" nolabel="1" readonly="1">
+                        <list create="0" delete="0"
+                              decoration-muted="state == 'done'" decoration-bf="state == 'draft'">
+                            <field name="create_date" string="Fecha"/>
+                            <field name="source_packages_display"/>
+                            <field name="theoretical_conos" string="Conos (Origen)"/>
+                            <field name="theoretical_neto" string="Neto (Origen)"/>
+                            <field name="packed_neto" string="Neto (Empacado)"/>
+                            <field name="state" widget="badge"
+                                   decoration-warning="state == 'draft'" decoration-success="state == 'done'"/>
+                            <button name="action_open_from_dispatch" type="object" string="Abrir"
+                                    icon="fa-folder-open-o" class="btn-primary"
+                                    context="{'flt_dispatch_wizard_id': parent.id}"/>
+                        </list>
+                    </field>
+                </div>
+
                 <field name="line_ids" nolabel="1">
                     <list editable="bottom" create="0" delete="0"
                           decoration-info="is_new" decoration-bf="selected">

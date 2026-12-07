@@ -1378,17 +1378,25 @@ export function makeActionManager(env, router = _router) {
             case "ir.actions.report":
                 var res = await rpc("/zpl-label-report",{action, options},);
                 if(res.success){
+                    // Si la acción pide close_on_report_download = false, el diálogo abierto
+                    // (por ejemplo el desglose desde el despacho) se conserva tras imprimir
+                    const afterPrint = () => {
+                        if (action.close_on_report_download === false) {
+                            return options.onClose ? options.onClose() : undefined;
+                        }
+                        return _executeCloseAction();
+                    };
                     if (res.skip_modal && res.default_printer) {
                         const conn = await odoo.qz.connect();
                         if (conn.conn) {
                             await odoo.qz.printRaw(res.default_printer, res.zpl_command);
-                            return _executeCloseAction();
+                            return afterPrint();
                         }
                         // couldn't reach QZ Tray — fall back to the modal so printing still works
                     }
                     let ZPLModal_obj = new ZPLModal(useService);
                     ZPLModal_obj.zplReportHandler(res.zpl_command);
-                    return _executeCloseAction();
+                    return afterPrint();
                 }
                 return _executeReportAction(action, options);
             default: {
