@@ -184,6 +184,8 @@ class StockQuantPackage(models.Model):
             })
         if packages:
             super(StockQuantPackage, packages).action_archive()
+            # Elimina los quants que quedaron en cero para que no aparezcan en el contenido del paquete
+            self.env['stock.quant']._quant_tasks()
 
     def _restore_archived_content(self):
         """Devuelve al paquete el contenido que tenía al archivarse."""
