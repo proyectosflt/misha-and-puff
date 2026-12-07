@@ -29,7 +29,8 @@
                         invisible="active or archived_from_line"
                         confirm="¿Desarchivar este paquete? Se restaurará el contenido que tenía al archivarse."/>
             </xpath>
-            <xpath expr="//sheet" position="inside">
+            <!-- La cinta debe ser el primer elemento de la hoja para quedar en la esquina superior -->
+            <xpath expr="//sheet/div[@name='button_box']" position="before">
                 <widget name="web_ribbon" title="Archivado" bg_color="text-bg-danger" invisible="active"/>
             </xpath>
             <xpath expr="//div[hasclass('oe_title')]" position="after">
