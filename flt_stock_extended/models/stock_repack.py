@@ -68,10 +68,11 @@ class StockRepack(models.Model):
                 ])
                 w.theoretical_qty = sum(quants.mapped('quantity'))
 
-    @api.depends('line_ids.peso_neto')
+    @api.depends('line_ids.peso_neto', 'line_ids.package_archived')
     def _compute_cantidad_empacada(self):
         for w in self:
-            w.cantidad_empacada = sum(w.line_ids.mapped('peso_neto'))
+            # Las líneas con paquete archivado quedan solo como registro
+            w.cantidad_empacada = sum(w.line_ids.filtered(lambda l: not l.package_archived).mapped('peso_neto'))
 
     @api.depends('cantidad_empacada', 'theoretical_qty')
     def _compute_remaining_qty(self):
@@ -152,6 +153,24 @@ class StockRepack(models.Model):
         self._apply_quant_adjustment(quants_to_apply)
         return pending_qty
 
+    def _return_package_to_loose(self, package):
+        """Anula un paquete de este empacado y devuelve su neto al stock sin empacar de origen."""
+        self.ensure_one()
+        qty = sum(package._get_internal_quants().filtered(
+            lambda q: q.product_id == self.product_id).mapped('quantity'))
+        package.with_context(flt_archive_from_line=True)._archive_packages(save_content=False)
+        rounding = self.product_id.uom_id.rounding
+        if float_compare(qty, 0.0, precision_rounding=rounding) <= 0:
+            return
+        loose_quant = self._get_loose_quants()[:1]
+        if not loose_quant:
+            loose_quant = self.env['stock.quant'].with_context(inventory_mode=True).create({
+                'product_id': self.product_id.id,
+                'location_id': self.location_id.id,
+            })
+        loose_quant.inventory_quantity = loose_quant.quantity + qty
+        self._apply_quant_adjustment(loose_quant)
+
     def _process_finalization(self, delete_remanent=True):
         self.ensure_one()
 
@@ -197,6 +216,35 @@ class StockRepackLine(models.Model):
 
     package_id = fields.Many2one('stock.quant.package', string="Paquete Creado", readonly=True, copy=False)
     is_applied = fields.Boolean(string="Aplicado", default=False, copy=False)
+    package_archived = fields.Boolean(string="Archivado", compute='_compute_package_archived')
+
+    @api.depends('package_id.active')
+    def _compute_package_archived(self):
+        for line in self:
+            line.package_archived = bool(line.package_id) and not line.package_id.active
+
+    def action_archive_package(self):
+        """Archiva el paquete creado por la línea.
+
+        Con el empacado abierto el neto vuelve al stock sin empacar para empacarlo de nuevo y la
+        línea deja de contar. Con el empacado cerrado es un archivado normal, que se puede revertir.
+        """
+        for line in self:
+            if not line.is_applied or not line.package_id:
+                raise UserError("La línea aún no ha creado un paquete.")
+            if line.package_archived:
+                raise UserError("El paquete %s ya está archivado." % line.package_id.name)
+            package = line.package_id
+            is_open = line.repack_id.state == 'draft'
+            if is_open:
+                line.repack_id._return_package_to_loose(package)
+            else:
+                package._archive_packages(save_content=True)
+            line.repack_id.message_post(
+                body=Markup("<p>Se archivó el paquete <b>%s</b>%s.</p>") % (
+                    package.name,
+                    " y su neto volvió al stock sin empacar" if is_open else ""),
+            )
 
     def write(self, vals):
         # Una línea aplicada ya generó su paquete y descontó stock: no se puede modificar

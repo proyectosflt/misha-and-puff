@@ -68,7 +68,7 @@
                         </page>
                         <page string="Nuevos paquetes (destino)" name="destino">
                             <field name="dest_line_ids">
-                                <list editable="bottom">
+                                <list editable="bottom" decoration-muted="package_archived">
                                     <field name="location_id" readonly="is_applied"/>
                                     <field name="package_type_id" readonly="is_applied"/>
                                     <field name="cono_id" readonly="is_applied"/>
@@ -82,10 +82,15 @@
                                     <!-- Readonly Created Package Link -->
                                     <field name="package_id" readonly="1" widget="many2one"/>
                                     <field name="is_applied" column_invisible="True"/>
+                                    <!-- Una línea con paquete archivado queda solo como registro y no cuenta en los totales -->
+                                    <field name="package_archived" readonly="1" optional="show"/>
                                     <button name="action_copy_line" type="object" string="Copiar" icon="fa-copy" class="btn-secondary o_flt_autosave"/>
                                     <!-- Action Buttons -->
                                     <button name="action_apply_line" string="Aplicar" type="object" icon="fa-check" class="o_flt_autosave" invisible="is_applied"/>
-                                    <button name="action_print_label" string="Imprimir ZPL" type="object" icon="fa-print" invisible="not is_applied"/>
+                                    <button name="action_print_label" string="Imprimir ZPL" type="object" icon="fa-print" invisible="not is_applied or package_archived"/>
+                                    <button name="action_archive_package" string="Archivar" type="object" icon="fa-archive"
+                                            invisible="not is_applied or package_archived"
+                                            confirm="¿Archivar el paquete de esta línea? Su stock se llevará a cero y la línea dejará de contar en los totales."/>
                                 </list>
                             </field>
                         </page>
@@ -144,17 +149,30 @@
             <xpath expr="//page[@name='destino']" position="attributes">
                 <attribute name="autofocus">autofocus</attribute>
             </xpath>
+            <!-- Un desglose finalizado solo se consulta (y se reimprimen etiquetas) -->
+            <xpath expr="//field[@name='source_line_ids']" position="attributes">
+                <attribute name="readonly">state == 'done'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='dest_line_ids']" position="attributes">
+                <attribute name="readonly">state == 'done'</attribute>
+            </xpath>
             <xpath expr="//field[@name='dest_line_ids']/list/field[@name='select_for_dispatch']" position="attributes">
                 <attribute name="column_invisible">False</attribute>
+                <attribute name="readonly">package_archived</attribute>
                 <attribute name="widget">boolean_toggle</attribute>
             </xpath>
             <xpath expr="//chatter" position="replace"/>
             <xpath expr="//sheet" position="after">
                 <footer>
                     <button name="action_finalizar_and_return" type="object" string="Finalizar y volver a la selección"
-                            class="btn-primary" data-hotkey="q"/>
+                            class="btn-primary" data-hotkey="q" invisible="state != 'draft'"/>
+                    <!-- Deja el desglose en curso para retomarlo luego desde la selección de paquetes -->
+                    <button name="action_return_to_selection" type="object" string="Volver sin finalizar"
+                            class="btn-secondary" data-hotkey="b" invisible="state != 'draft'"/>
+                    <button name="action_return_to_selection" type="object" string="Volver a la selección"
+                            class="btn-primary" data-hotkey="b" invisible="state == 'draft'"/>
                     <button name="action_cancel_and_return" type="object" string="Cancelar y volver"
-                            class="btn-secondary" data-hotkey="x"/>
+                            class="btn-secondary" data-hotkey="x" invisible="state != 'draft'"/>
                 </footer>
             </xpath>
         </field>

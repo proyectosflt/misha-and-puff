@@ -28,6 +28,9 @@ class StockPackageDispatchWizard(models.TransientModel):
     demand_qty = fields.Float(related='move_id.product_uom_qty', string="Demanda", digits='Stock Weight')
 
     line_ids = fields.One2many('stock.package.dispatch.wizard.line', 'wizard_id', string="Paquetes disponibles")
+    # True si se abrió desde el diálogo de acción del movimiento (botón Detalles); False si se abrió
+    # desde el diálogo de la línea del traslado, que sigue abierto debajo y solo hay que recargar
+    from_move_details = fields.Boolean()
 
     selected_count = fields.Integer(compute='_compute_totals', string="Paquetes seleccionados")
     selected_conos = fields.Integer(compute='_compute_totals', string="Conos seleccionados")
@@ -42,6 +45,29 @@ class StockPackageDispatchWizard(models.TransientModel):
     tolerancia_qty = fields.Float(related='move_id.tolerancia_venta', string="Tolerancia")
     max_tolerancia_qty = fields.Float(compute='_compute_totals', string="Máximo con tolerancia", digits='Stock Weight')
     estado_tolerancia = fields.Selection(ESTADOS_TOLERANCIA, compute='_compute_totals', string="Estado")
+
+    # Desgloses creados desde este movimiento: el en curso primero, luego los finalizados
+    desglose_ids = fields.Many2many('stock.packages.desglose', compute='_compute_desglose_ids',
+                                    string="Desgloses del movimiento")
+    desglose_draft_count = fields.Integer(compute='_compute_desglose_ids', string="Desgloses en curso")
+
+    @api.depends('move_id')
+    def _compute_desglose_ids(self):
+        Desglose = self.env['stock.packages.desglose']
+        for wizard in self:
+            desgloses = Desglose.search(
+                [('origin_move_id', '=', wizard.move_id.id)], order='state desc, id desc'
+            ) if wizard.move_id else Desglose
+            wizard.desglose_ids = desgloses
+            wizard.desglose_draft_count = len(desgloses.filtered(lambda d: d.state == 'draft'))
+
+    def _get_draft_desglose(self):
+        """Desglose en curso del movimiento: solo puede haber uno a la vez."""
+        self.ensure_one()
+        return self.env['stock.packages.desglose'].search([
+            ('origin_move_id', '=', self.move_id.id),
+            ('state', '=', 'draft'),
+        ], order='id desc', limit=1)
 
     @api.depends('line_ids.selected', 'line_ids.to_breakdown', 'line_ids.peso_neto',
                  'line_ids.peso_bruto', 'line_ids.cantidad_conos', 'demand_qty', 'tolerancia_qty')
@@ -89,11 +115,12 @@ class StockPackageDispatchWizard(models.TransientModel):
         return result
 
     @api.model
-    def _prepare_line_vals(self, package, selected=False, is_new=False):
+    def _prepare_line_vals(self, package, selected=False, is_new=False, to_breakdown=False):
         return {
             'package_id': package.id,
-            'selected': selected,
+            'selected': selected or to_breakdown,
             'is_new': is_new,
+            'to_breakdown': to_breakdown,
         }
 
     @api.model
@@ -107,11 +134,21 @@ class StockPackageDispatchWizard(models.TransientModel):
         quants = self._get_available_package_quants(move)
         current_packages = move.move_line_ids.mapped('package_id')
         packages = (quants.mapped('package_id') | current_packages).sorted(lambda p: p.name or '')
+        # Los paquetes de un desglose en curso vuelven marcados para desglosar
+        draft_sources = self.env['stock.packages.desglose'].search([
+            ('origin_move_id', '=', move.id),
+            ('state', '=', 'draft'),
+        ]).source_line_ids.mapped('package_id')
 
         wizard = self.create({
             'move_id': move.id,
+            'from_move_details': bool(self.env.context.get('flt_move_details_action')),
             'line_ids': [
-                (0, 0, self._prepare_line_vals(package, selected=package in current_packages))
+                (0, 0, self._prepare_line_vals(
+                    package,
+                    selected=package in current_packages,
+                    to_breakdown=package in draft_sources,
+                ))
                 for package in packages
             ],
         })
@@ -149,14 +186,21 @@ class StockPackageDispatchWizard(models.TransientModel):
         if not breakdown_lines:
             raise UserError("Marque en la columna «Desglosar» al menos un paquete para abrir el desglose.")
 
-        desglose = self.env['stock.packages.desglose'].create({
-            'dispatch_wizard_ref': self.id,
-            'origin_move_id': self.move_id.id,
-            'dispatch_demand_qty': self.demand_qty,
-            'dispatch_base_qty': self.breakdown_base_qty,
-            'source_line_ids': [(0, 0, {'package_id': line.package_id.id}) for line in breakdown_lines],
-        })
-        return desglose._get_dispatch_form_action()
+        # Si ya hay un desglose en curso se reutiliza y se le agregan los paquetes recién marcados;
+        # solo se crea uno nuevo cuando el anterior ya fue finalizado
+        desglose = self._get_draft_desglose()
+        if desglose:
+            new_packages = breakdown_lines.package_id - desglose.source_line_ids.package_id
+            if new_packages:
+                desglose.write({
+                    'source_line_ids': [(0, 0, {'package_id': package.id}) for package in new_packages],
+                })
+        else:
+            desglose = self.env['stock.packages.desglose'].create({
+                'origin_move_id': self.move_id.id,
+                'source_line_ids': [(0, 0, {'package_id': line.package_id.id}) for line in breakdown_lines],
+            })
+        return desglose._open_from_dispatch_wizard(self)
 
     def _apply_breakdown_result(self, source_packages, new_packages_vals):
         """Quita los paquetes desglosados y agrega los nuevos paquetes creados en el desglose."""
@@ -218,11 +262,21 @@ class StockPackageDispatchWizard(models.TransientModel):
             # El create sincroniza conos, taras y pesos desde el paquete
             self.env['stock.move.line'].create(vals_list)
 
-        return move.action_show_details()
+        return self._get_return_action()
 
     def action_cancel(self):
         self.ensure_one()
-        return self.move_id.action_show_details()
+        return self._get_return_action()
+
+    def _get_return_action(self):
+        """Vuelve al detalle del movimiento sin dejar dos ventanas abiertas.
+
+        Desde el diálogo de la línea del traslado basta con cerrar: Odoo recarga ese diálogo.
+        Desde el diálogo de acción (botón Detalles), la selección lo reemplazó y hay que reabrirlo.
+        """
+        if self.from_move_details:
+            return self.move_id.action_show_details()
+        return {'type': 'ir.actions.act_window_close'}
 
 
 class StockPackageDispatchWizardLine(models.TransientModel):

@@ -49,6 +49,14 @@
                 <button name="action_print_zpl_label" string="Imprimir ZPL" type="object" icon="fa-print"
                     column_invisible="parent.picking_type_id != 1"
                     invisible="not result_package_id or parent.state == 'cancel'"/>
+                <field name="state" column_invisible="True"/>
+                <field name="package_applied" column_invisible="True"/>
+                <field name="result_package_archived" column_invisible="True"/>
+                <!-- Antes de validar deshace el Aplicar; con la recepción validada archiva el paquete -->
+                <button name="action_archive_package" string="Archivar" type="object" icon="fa-archive"
+                    column_invisible="parent.picking_type_id != 1"
+                    invisible="not result_package_id or result_package_archived or (state != 'done' and not package_applied)"
+                    confirm="¿Archivar el paquete de esta línea? Antes de validar la recepción se deshace el Aplicar y la línea vuelve a ser editable."/>
             </xpath>
 
         </field>
@@ -92,6 +100,11 @@
                     invisible="picking_type_code != 'incoming' or result_package_id or state in ('done', 'cancel')"/>
                 <button name="action_print_zpl_label" string="Imprimir ZPL" type="object" icon="fa-print"
                     invisible="picking_type_code != 'incoming' or not result_package_id or state == 'cancel'"/>
+                <field name="package_applied" column_invisible="True"/>
+                <field name="result_package_archived" column_invisible="True"/>
+                <button name="action_archive_package" string="Archivar" type="object" icon="fa-archive"
+                    invisible="picking_type_code != 'incoming' or not result_package_id or result_package_archived or (state != 'done' and not package_applied)"
+                    confirm="¿Archivar el paquete de esta línea? Antes de validar la recepción se deshace el Aplicar y la línea vuelve a ser editable."/>
             </xpath>
         </field>
     </record>

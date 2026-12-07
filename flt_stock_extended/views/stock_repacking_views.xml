@@ -70,7 +70,7 @@
                     <notebook>
                         <page string="Paquetes" name="packages">
                             <field name="line_ids" context="{'default_location_id': location_id}">
-                                <list editable="bottom">
+                                <list editable="bottom" decoration-muted="package_archived">
                                     <field name="location_id" readonly="is_applied"/>
                                     <field name="package_type_id" readonly="is_applied"/>
                                     <field name="cono_id" readonly="is_applied"/>
@@ -90,7 +90,12 @@
 
                                     <!-- Action Buttons -->
                                     <button name="action_apply_line" string="Aplicar" type="object" icon="fa-check" class="o_flt_autosave" invisible="is_applied"/>
-                                    <button name="action_print_label" string="Imprimir ZPL" type="object" icon="fa-print" invisible="not is_applied"/>
+                                    <button name="action_print_label" string="Imprimir ZPL" type="object" icon="fa-print" invisible="not is_applied or package_archived"/>
+                                    <!-- Una línea con paquete archivado queda solo como registro y no cuenta en lo empacado -->
+                                    <field name="package_archived" readonly="1" optional="show"/>
+                                    <button name="action_archive_package" string="Archivar" type="object" icon="fa-archive"
+                                            invisible="not is_applied or package_archived"
+                                            confirm="¿Archivar el paquete de esta línea? Con el empacado abierto su neto vuelve al stock sin empacar."/>
                                 </list>
                             </field>
                         </page>
