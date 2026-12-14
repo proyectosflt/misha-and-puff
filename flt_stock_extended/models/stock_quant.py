@@ -144,6 +144,13 @@ class StockQuant(models.Model):
 
         return report.report_action(self.package_id)
 
+    def action_archive_package(self):
+        """Archiva los paquetes de los quants seleccionados; los quants sin paquete se ignoran."""
+        packages = self.package_id.filtered('active')
+        if packages:
+            packages.action_archive()
+        return True
+
     def _update_available_quantity(self, product_id, location_id, quantity=0, lot_id=None, package_id=None, owner_id=None, in_date=None, **kwargs):
         """Override to retrieve custom fields from context and update quant accordingly"""
         

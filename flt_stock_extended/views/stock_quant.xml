@@ -86,6 +86,17 @@
         </field>
     </record>
 
+    <!-- Acción «Archivar paquete» en el ajuste de inventario: los quants sin paquete no hacen nada -->
+    <record id="action_stock_quant_archive_package" model="ir.actions.server">
+        <field name="name">Archivar paquete</field>
+        <field name="model_id" ref="stock.model_stock_quant"/>
+        <field name="binding_model_id" ref="stock.model_stock_quant"/>
+        <field name="binding_view_types">list</field>
+        <field name="groups_id" eval="[(4, ref('stock.group_tracking_lot'))]"/>
+        <field name="state">code</field>
+        <field name="code">records.action_archive_package()</field>
+    </record>
+
     <record id="view_quant_package_form_inherit_flt_stock_extended" model="ir.ui.view">
         <field name="name">stock.quant.package.form.inherit.flt.stock.extended</field>
         <field name="model">stock.quant.package</field>
