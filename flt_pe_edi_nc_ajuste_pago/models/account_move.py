@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools.misc import format_amount, format_date
 
 # Código 13 del catálogo N.° 09 de SUNAT
 REFUND_REASON_PAYMENT_ADJUSTMENT = '13'
@@ -132,17 +133,17 @@ class AccountMove(models.Model):
                     raise UserError(_(
                         "La fecha de vencimiento de cada cuota (%(date)s) debe ser posterior a la fecha "
                         "de emisión de la factura %(origin)s (%(origin_date)s).",
-                        date=installment.date_due,
+                        date=format_date(self.env, installment.date_due),
                         origin=origin.display_name,
-                        origin_date=origin.invoice_date,
+                        origin_date=format_date(self.env, origin.invoice_date),
                     ))
             if move.currency_id.compare_amounts(move.flt_pe_installment_total, abs(origin.amount_total)) > 0:
                 raise UserError(_(
                     "El monto neto pendiente de pago (%(total)s) no puede ser mayor al importe total "
                     "de la factura %(origin)s (%(origin_total)s).",
-                    total=move.flt_pe_installment_total,
+                    total=format_amount(self.env, move.flt_pe_installment_total, move.currency_id),
                     origin=origin.display_name,
-                    origin_total=abs(origin.amount_total),
+                    origin_total=format_amount(self.env, abs(origin.amount_total), origin.currency_id),
                 ))
 
     def _post(self, soft=True):
