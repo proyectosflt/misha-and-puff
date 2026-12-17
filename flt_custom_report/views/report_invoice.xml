@@ -251,6 +251,38 @@
                                     </table>
                                     <strong>MOTIVO:</strong> <span t-field="o.ref"/>
                                 </div>
+                                <!-- Nota de crédito motivo 13: cuotas corregidas -->
+                                <div t-if="o.flt_pe_is_payment_adjustment and o.flt_pe_installment_ids" class="mt-2" style="font-size: 11px;">
+                                    <strong>AJUSTES - MONTOS Y/O FECHAS DE PAGO</strong>
+                                    <table class="table table-sm" style="width: 100%; border: 2px solid black; font-size: 11px;">
+                                        <tbody>
+                                            <tr>
+                                                <td><strong>Monto neto pendiente de pago:</strong></td>
+                                                <td class="text-end"><span t-field="o.flt_pe_installment_total"/></td>
+                                            </tr>
+                                            <tr>
+                                                <td><strong>Total de cuotas:</strong></td>
+                                                <td class="text-end"><span t-esc="len(o.flt_pe_installment_ids)"/></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                    <table class="table table-sm" style="width: 100%; border: 2px solid black; font-size: 11px;">
+                                        <thead>
+                                            <tr>
+                                                <th class="text-center">N° CUOTA</th>
+                                                <th class="text-center">FEC. VENC.</th>
+                                                <th class="text-end">MONTO</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr t-foreach="o.flt_pe_installment_ids.sorted(lambda i: (i.date_due, i.id))" t-as="installment">
+                                                <td class="text-center"><span t-esc="installment_index + 1"/></td>
+                                                <td class="text-center"><span t-field="installment.date_due" t-options="{'format': 'dd/MM/yyyy'}"/></td>
+                                                <td class="text-end"><span t-field="installment.amount"/></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                             <div class="col-6">
                                 <div t-if="spot" class="mt-2" style="font-size: 11px;">

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_move_form_flt_pe_payment_adjustment" model="ir.ui.view">
+        <field name="name">account.move.form.flt.pe.nc.ajuste.pago</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="l10n_pe_edi.view_move_form"/>
+        <field name="arch" type="xml">
+            <!-- Aviso en la cabecera de la nota de crédito con motivo 13 -->
+            <xpath expr="//sheet" position="before">
+                <field name="flt_pe_is_payment_adjustment" invisible="1"/>
+                <div class="alert alert-info mb-0" role="alert"
+                     invisible="not flt_pe_is_payment_adjustment or state != 'draft'">
+                    Nota de crédito por <strong>ajuste de montos y/o fechas de pago (motivo 13)</strong>:
+                    el importe debe quedar en cero. Revise las fechas y montos en la pestaña
+                    <strong>Cuotas corregidas</strong> antes de confirmar.
+                </div>
+            </xpath>
+            <xpath expr="//page[@name='l10n_pe_edi']" position="after">
+                <page string="Cuotas corregidas" name="flt_pe_installments"
+                      invisible="not flt_pe_is_payment_adjustment">
+                    <div class="mb-2" invisible="state != 'draft'">
+                        <button name="action_flt_pe_load_origin_installments" type="object"
+                                string="Recargar cuotas de la factura" class="btn-secondary"
+                                icon="fa-refresh"/>
+                    </div>
+                    <field name="flt_pe_installment_ids" readonly="state != 'draft'">
+                        <list editable="bottom">
+                            <field name="date_due"/>
+                            <field name="amount" sum="Monto neto pendiente de pago"/>
+                            <field name="currency_id" column_invisible="True"/>
+                        </list>
+                    </field>
+                    <group>
+                        <field name="flt_pe_installment_total"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>
