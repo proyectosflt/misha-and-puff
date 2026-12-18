@@ -116,6 +116,13 @@ class AccountMove(models.Model):
                 raise UserError(_(
                     "El motivo 13 solo se puede usar para corregir facturas. "
                     "El documento %(origin)s no es una factura.", origin=origin.display_name))
+            # SUNAT rechaza con el error 3260 si la factura se emitió al contado
+            if origin._l10n_pe_edi_get_payment_means() != 'Credito':
+                raise UserError(_(
+                    "SUNAT solo acepta el motivo 13 para facturas emitidas al crédito, y la factura "
+                    "%(origin)s se emitió al contado (su fecha de vencimiento es igual a la fecha de emisión). "
+                    "Para corregirla, anúlela con una nota de crédito motivo 01 y emita una nueva factura "
+                    "con la fecha de vencimiento correcta.", origin=origin.display_name))
             if not move.currency_id.is_zero(move.amount_total):
                 raise UserError(_(
                     "La nota de crédito %s con motivo 13 debe tener importe total cero: "

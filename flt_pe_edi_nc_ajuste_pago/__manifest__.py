@@ -18,7 +18,7 @@ l10n_pe_edi no incluye.
   cuota (Cuota001, Cuota002, ...) con su fecha de vencimiento.
 - Valida las reglas de SUNAT para este motivo antes de publicar.
 """,
-    'version': '18.0.1.0.1',
+    'version': '18.0.1.0.2',
     'category': 'Accounting/Localizations/EDI',
     'author': 'Samuel Gomez - FLT',
     'license': 'LGPL-3',
