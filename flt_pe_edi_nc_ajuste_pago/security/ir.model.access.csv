@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_flt_pe_credit_note_installment_invoice,flt.pe.credit.note.installment facturación,model_flt_pe_credit_note_installment,account.group_account_invoice,1,1,1,1
+access_flt_pe_credit_note_installment_readonly,flt.pe.credit.note.installment lectura,model_flt_pe_credit_note_installment,account.group_account_readonly,1,0,0,0

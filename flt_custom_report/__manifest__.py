@@ -1,10 +1,10 @@
 {
     'name': 'Custom Report',
     'summary': 'Custom reports for Valvosanitaria',
-    'version': '1.2',
+    'version': '1.3',
     'category': 'Accounting',
     'author': 'Samuel Gomez - FLT',
-    'depends': ['account', 'stock', 'flt_stock_extended', 'l10n_pe_edi', 'dv_l10n_pe_edi_stock_template'],
+    'depends': ['account', 'stock', 'flt_stock_extended', 'l10n_pe_edi', 'dv_l10n_pe_edi_stock_template', 'flt_pe_edi_nc_ajuste_pago'],
     'data': [
         'security/ir.model.access.csv',
         'views/report_invoice.xml',
