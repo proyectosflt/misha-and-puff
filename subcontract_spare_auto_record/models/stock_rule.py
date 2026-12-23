@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from odoo import models
+from odoo import api, models
 from odoo.tools import float_round
 
 
@@ -17,13 +17,20 @@ class StockRule(models.Model):
         if dest_moves and hasattr(dest_moves, 'raw_material_production_id'):
             productions = dest_moves.raw_material_production_id
             if productions and all(p.bom_id.type == 'subcontract' for p in productions):
-                factor = float(self.env['ir.config_parameter'].sudo().get_param(
-                    'subcontract_spare_auto_record.spare_factor', 1.05))
-                if factor and factor != 1.0 and move_values.get('product_uom_qty'):
-                    uom = product_uom
-                    move_values['product_uom_qty'] = float_round(
-                        move_values['product_uom_qty'] * factor,
-                        precision_rounding=uom.rounding,
-                        rounding_method='UP',
-                    )
+                if move_values.get('product_uom_qty'):
+                    move_values['product_uom_qty'] = self._get_subcontract_spare_qty(
+                        move_values['product_uom_qty'], product_uom)
+                # Mismo grupo para todas las líneas de la compra -> un solo traslado de reabastecimiento.
+                resupply_group = productions.subcontract_resupply_group_id
+                if len(resupply_group) == 1:
+                    move_values['group_id'] = resupply_group.id
         return move_values
+
+    @api.model
+    def _get_subcontract_spare_qty(self, qty, uom):
+        """Cantidad a enviar al subcontratista, incluyendo el porcentaje extra."""
+        factor = float(self.env['ir.config_parameter'].sudo().get_param(
+            'subcontract_spare_auto_record.spare_factor', 1.05))
+        if not factor or factor == 1.0:
+            return qty
+        return float_round(qty * factor, precision_rounding=uom.rounding, rounding_method='UP')

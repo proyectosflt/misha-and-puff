@@ -54,6 +54,18 @@ class StockPicking(models.Model):
             })
         return action
 
+    def _prepare_subcontract_mo_vals(self, subcontract_move, bom):
+        vals = super()._prepare_subcontract_mo_vals(subcontract_move, bom)
+        order = subcontract_move.purchase_line_id.order_id
+        if order.group_id:
+            vals['subcontract_resupply_group_id'] = order.group_id.id
+        return vals
+
+    def _get_active_resupplied_productions(self):
+        """Subcontrataciones no canceladas que reciben materia prima de estos traslados."""
+        return self.move_ids.move_dest_ids.raw_material_production_id.filtered(
+            lambda production: production.state != 'cancel')
+
     def _action_done(self):
         res = super()._action_done()
         receipts = self.filtered(
