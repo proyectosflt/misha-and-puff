@@ -61,6 +61,18 @@ class StockPicking(models.Model):
             vals['subcontract_resupply_group_id'] = order.group_id.id
         return vals
 
+    def _is_subcontract_unused_return(self):
+        """Indica si es un retorno de sobrante (o la entrega pendiente de uno)."""
+        picking = self
+        while picking and not picking.subcontract_return_po_id:
+            picking = picking.backorder_id
+        return bool(picking)
+
+    def _check_entire_pack(self):
+        # El sobrante vuelve suelto: el paquete original ya se abrió en el taller.
+        returns = self.filtered(lambda picking: picking._is_subcontract_unused_return())
+        return super(StockPicking, self - returns)._check_entire_pack()
+
     def _get_active_resupplied_productions(self):
         """Subcontrataciones no canceladas que reciben materia prima de estos traslados."""
         return self.move_ids.move_dest_ids.raw_material_production_id.filtered(
